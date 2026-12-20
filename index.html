@@ -47,7 +47,17 @@ summary{font-weight:bold;cursor:pointer;font-size:.9rem}
 .b1{background:#cc0000}.b2{background:#e67e22}.b3{background:#2980b9}.b4{background:#8e44ad}
 .small{font-size:.8rem;color:#666}
 .progress{font-size:.85rem;font-weight:bold;color:var(--accent)}
-@media print{header,.left-panel,.toolbar-print{display:none!important}.grid{grid-template-columns:1fr}body{padding:0}}
+@media print{header,.left-panel,.toolbar-print,#helpModal,.help-open-btn{display:none!important}.grid{grid-template-columns:1fr}body{padding:0}}
+.help-open-btn{background:#fff;border:1px solid var(--series-border);border-radius:999px;padding:4px 12px;font-size:.85rem;font-weight:700;color:var(--series-primary-dark);cursor:pointer}
+#helpModal{display:none;position:fixed;inset:0;z-index:2000;background:rgba(20,35,30,.55);padding:14px;overflow-y:auto}
+#helpModal.open{display:block}
+.help-dialog{max-width:640px;margin:24px auto;background:#fff;border-radius:14px;padding:20px 20px 16px;box-shadow:0 8px 30px rgba(0,0,0,.25);line-height:1.7;font-size:.92rem}
+.help-dialog h2{margin:0 0 4px;font-size:1.15rem}
+.help-dialog h3{margin:16px 0 4px;font-size:1rem;color:var(--series-primary-dark);border-bottom:2px solid #e3efe9;padding-bottom:2px}
+.help-dialog p,.help-dialog li{margin:4px 0}
+.help-dialog ol,.help-dialog ul{margin:4px 0;padding-left:22px}
+.help-close-btn{display:block;width:100%;margin-top:18px;padding:14px;font-size:1rem;background:var(--series-primary);color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer}
+.help-warn{background:#fff3cd;border:1px solid #e0a800;border-radius:8px;padding:10px 12px;color:#664d03}
 </style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -122,7 +132,7 @@ h1{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
-<header class="series-header"><a class="series-brand" href="https://kangobansou.github.io/" style="text-decoration:none">🩺 看護実習サポート</a><nav class="series-nav"><a class="series-nav-link" href="https://kangobansou.github.io/14koumoku/">14項目</a><a class="series-nav-link" href="https://kangobansou.github.io/Nurse-techo/">ナース手帖</a><a class="series-nav-link active" href="https://kangobansou.github.io/kanrenzu/">関連図</a><a class="series-nav-link" href="https://kangobansou.github.io/matome/">まとめ</a><a class="series-nav-link" href="https://kangobansou.github.io/Shinzo/Shinzo.html">心電図</a><a class="series-nav-link" href="https://kangobansou.github.io/">🏠 ハブ</a></nav></header>
+<header class="series-header"><a class="series-brand" href="https://masayukiosato-ops.github.io/" style="text-decoration:none">🩺 看護実習サポート</a><nav class="series-nav"><a class="series-nav-link" href="https://masayukiosato-ops.github.io/14koumoku/">14項目</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/Nurse-techo/">ナース手帖</a><a class="series-nav-link active" href="https://masayukiosato-ops.github.io/kanrenzu/">関連図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/matome/">まとめ</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/Shinzo/Shinzo.html">心電図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/">🏠 ハブ</a><button type="button" class="help-open-btn" onclick="openHelp()">？ 使い方</button></nav></header>
 
 <div class="container">
 <div id="cdnWarning" role="alert" style="display:none;margin:10px 0;padding:10px 14px;background:#fdecea;border:1px solid #c0392b;border-radius:8px;color:#7b241c;font-size:13px;line-height:1.6"></div>
@@ -134,7 +144,7 @@ h1{overflow-wrap:anywhere}
 <button class="btn-secondary" onclick="saveKey()">保存</button>
 </div>
 </header>
-<p class="small">参考：看護roo!「関連図の書き方」の STEP(1)〜(6)・凡例・セルフチェックリストに沿って改修した完成版です。APIキーがなくても「デモ描画」で見本を確認できます。</p>
+<p class="small">初めての方は <button type="button" class="help-open-btn" onclick="openHelp()">？ 使い方</button> を開いてください。APIキーがなくても「デモ描画」で見本を確認できます。</p>
 
 <div class="grid">
 <!-- 左 -->
@@ -150,10 +160,42 @@ h1{overflow-wrap:anywhere}
 <button class="btn-outline" onclick="saveDraft()">💾 下書き保存</button>
 <button class="btn-outline" onclick="loadDraft()">📂 下書き復元</button>
 </div>
-<div role="alert" style="margin:10px 0;padding:10px 14px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.6;">⚠️ 患者さんを特定できる情報（氏名・ID等）は入力しないでください。入力内容はAI分析のためGoogle（Gemini）へ送信されます。<br>OK例：「70代男性、肺炎で入院中、退院調整中」／NG例：氏名・生年月日・病院名・病棟名・入院日、珍しい疾患＋職種＋家族構成など、組み合わせで特定できる情報。<br>使用前に学校・実習先の生成AI利用規定を確認してください。許可されていない場合はAI機能を使わず、入力・整理機能のみ使ってください。</div>
+<details class="step" open id="templateBox">
+<summary>🧩 病態テンプレート（疾患の骨格から始める）</summary>
+<p class="small">疾患の骨格を図に入れ、患者さんの情報を重ねます。完成図ではないので、観察に合わせて書き換えてください。</p>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+<select id="templateSelect" style="flex:1 1 180px;padding:8px;border:1px solid var(--border);border-radius:6px"></select>
+<button class="btn-import" style="background:#8e44ad" onclick="loadSelectedTemplate()">🧩 テンプレートを図に入れる</button>
+</div>
+<p class="small" id="templateDescription" style="margin:6px 0 0"></p>
+<details style="margin-top:8px">
+<summary class="small">外部テンプレートを読み込む／書き出す（JSON）</summary>
+<p class="small">配布されたJSONをファイル／貼り付けで読み込めます（外部へ送信されません）。</p>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+<input type="file" id="templateFile" accept=".json,application/json" style="flex:1 1 180px">
+<button class="btn-secondary" onclick="loadTemplateFromFile()">📂 ファイルから読み込む</button>
+</div>
+<textarea id="templateJsonInput" class="code" style="height:90px;margin-top:6px" placeholder="テンプレートJSONをここに貼り付け"></textarea>
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<button class="btn-secondary" onclick="loadTemplateFromPaste()">📋 貼り付けたJSONを読み込む</button>
+<button class="btn-outline" onclick="exportCurrentAsTemplate()">💾 現在の図をテンプレートJSONとして保存</button>
+</div>
+</details>
+<div id="templateNextSteps" style="display:none;margin-top:10px;padding:10px 12px;background:#f3e8fd;border:1px solid #8e44ad;border-radius:8px;font-size:.85rem;line-height:1.7">
+<strong>次にやること（患者側を重ねる）</strong>
+<ol id="templateGuidanceList" style="margin:4px 0 8px;padding-left:20px"></ol>
+<p style="margin:0 0 8px">患者さんの材料は、上の「📥 14項目ツールから引用」「📔 ナース手帖から引用」で患者情報欄に入れられます。引用した文章は材料です。図へは、配置ビューの自由編集でマスを追加・書き換えして重ねてください。<b>「✨ 関連図を自動描画する（AI）」を押すと、テンプレートの骨格はAI生成の図に置き換わります。</b></p>
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<button class="btn-import" onclick="importFrom14Koumoku()">📥 14項目から引用</button>
+<button class="btn-import" style="background:#5b8c5a" onclick="importFromNurseTecho()">📔 ナース手帖から引用</button>
+<button class="btn-secondary" onclick="renderCenterView()">🎯 配置ビューで編集する</button>
+</div>
+</div>
+</details>
+<div role="alert" style="margin:10px 0;padding:10px 14px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.6;">⚠️ 患者さんを特定できる情報は入力しないでください（AI使用時はGoogleへ送信されます）。OK例「70代男性、肺炎で入院中」／NG例：氏名・病院名・入院日など。学校・実習先のAI規定も確認を。詳しくは <button type="button" class="help-open-btn" onclick="openHelp()">？ 使い方</button></div>
 <textarea id="patientInfo" placeholder="14項目ツールから引用するか、アセスメントデータを貼り付けてください。迷ったら、まず『見本事例を読み込む』で練習できます。"></textarea>
 
-<details class="step" open>
+<details class="step">
 <summary>はじめての人へ ― 関連図とは何か、9つの流れ</summary>
 <p>関連図は、対象を理解し、看護問題をとらえるためのツールです。患者さんを中心に、病気の原因からケアまでが広がっていく図で、その広がりが「その人らしさ（個別性）」になります。書き始めは、今出ている症状を抜き出すところからで大丈夫です。</p>
 <ol>
@@ -171,7 +213,7 @@ h1{overflow-wrap:anywhere}
 <p><b>線の使い分け：</b>実在していること・実在している原因と結果は実線、今後起こりうること・予測される原因と結果は点線。治療と看護（ケア）は、対象に向けて太矢印で示します。</p>
 </details>
 
-<details class="step" open>
+<details class="step">
 <summary>STEP(1) キーワードを拾う ― 4つの視点</summary>
 <p>記録・カルテ・アセスメントシートから、迷ったら全部拾うのが原則です。医療用語だけでなく生活や気持ちの言葉もそのまま拾ってください。</p>
 <div class="kw">
@@ -249,7 +291,7 @@ h1{overflow-wrap:anywhere}
 <img id="png-output" alt="関連図PNG">
 </div>
 
-<details class="checklist" open>
+<details class="checklist">
 <summary>✅ 提出前セルフチェックリスト（看護roo!準拠）<span class="progress" id="checkProgress"></span></summary>
 <div id="checks">
 <label><input type="checkbox" class="chk">矢印はすべて「原因 → 結果」の向きになっている？</label>
@@ -279,7 +321,7 @@ h1{overflow-wrap:anywhere}
 <button class="btn-secondary" onclick="downloadCenterPNG()">⬇️ 配置ビュー高画質PNG</button>
 </span>
 </div>
-<p class="small">見本風エリア配置：左上＝社会面（淡い水色）、右上＝心理面（淡い黄色）、その下の結節点に患者本人、中央〜下＝病態（白地）、最下段＝看護問題が番号順に横一列。上から下へ読む配置です。放射状も選べます。ドラッグでマスを動かせます。</p>
+<p class="small">左上＝社会面、右上＝心理面、中央〜下＝病態、最下段＝看護問題。ドラッグでマスを動かせます。</p>
 <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0">
 <strong class="small">✏️ 自由編集：</strong>
 <select id="newNodeClass" style="padding:7px;border:1px solid var(--border);border-radius:6px">
@@ -300,12 +342,50 @@ h1{overflow-wrap:anywhere}
 <button class="btn-outline" onclick="resetCenterView()">↺ 配置をリセット</button>
 <span class="small" id="freeEditStatus">マスをクリックで選択、ダブルクリックで文字編集できます。</span>
 </div>
-<p class="small">自由編集（マスの追加・文字・線・削除・ドラッグ位置）は自動保存されます。「コードへ反映」を押す前でも、配置ビューを再度開くと編集内容とマスの位置が復元されます。新しい図を生成・再描画した場合はその図が優先され、前回の自由編集は破棄されます。</p>
+<p class="small">自由編集は自動保存されます。新しい図を生成・再描画すると前回の自由編集は破棄されます。</p>
 <div id="cy" style="height:640px;border:1px dashed var(--border);border-radius:6px;background:#fff"></div>
 </div>
 </div>
 </div>
 <p class="small">※関連図にはさまざまな書き方があります。学校・指導者から指示がある場合はそちらに従ってください。本ツールは学習支援用です。AIの出力は、考える順番を示す参考例です。丸写しせず、自分の言葉で書き直してください。根拠が自分の観察と合っているか、必ず確かめてください。</p>
+</div>
+
+<div id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" onclick="if(event.target===this)closeHelp()">
+<div class="help-dialog">
+<h2 id="helpTitle">？ 関連図メーカーの使い方</h2>
+<p class="small">初めての方へ。あとからでも上の「？ 使い方」ボタンで開けます。</p>
+<h3>3ステップで作る</h3>
+<ol>
+<li><b>材料を入れる：</b>「14項目ツールから引用」「ナース手帖から引用」、または患者情報欄へ貼り付け。練習は「見本事例を読み込む」から。</li>
+<li><b>図にする：</b>「✨ 関連図を自動描画する（AI）」、APIキーがなければ「デモ描画」。病態テンプレートから始める方法もあります（下記）。</li>
+<li><b>自分の図に直す：</b>配置ビューの自由編集でマス・線を直し、セルフチェックをしてから保存・印刷します。</li>
+</ol>
+<p>関連図の流れは、原因→機序→疾患名→症状の機序→症状→治療→作用（副作用）→生活への影響（看護問題）→ケア。実線＝実在していること、点線＝予測、太矢印＝治療・ケアです。詳しい書き方は画面左の「はじめての人へ」「STEP(1)〜(6)」を開いてください。</p>
+<h3>病態テンプレートの使い方</h3>
+<ol>
+<li>「🧩 病態テンプレート」で疾患を選び、「テンプレートを図に入れる」。</li>
+<li>患者本人・社会面・心理面の空欄マスを、自分の患者さんの観察に合わせて書き換える。合わないマスは消し、足りないものは足す。</li>
+<li>看護問題は「候補」です。根拠が自分の観察と合うか確かめ、優先順位を付け直す。</li>
+</ol>
+<p>配布されたテンプレートは、外部テンプレート欄からJSONファイル／貼り付けで読み込めます。注意：「AI自動描画」を押すとテンプレートの骨格はAI生成の図に置き換わります。</p>
+<h3>大事な約束</h3>
+<div class="help-warn">
+<ul>
+<li><b>患者さんを特定できる情報は入力しない。</b>OK例：「70代男性、肺炎で入院中、退院調整中」／NG例：氏名・生年月日・病院名・病棟名・入院日、珍しい疾患＋職種＋家族構成など組み合わせで特定できる情報。</li>
+<li>入力内容はAI分析のためGoogle（Gemini）へ送信されます。APIキーはこのブラウザ内にだけ保存されます。</li>
+<li><b>AIの出力は、考える順番を示す参考例です。丸写しせず、自分の言葉で書き直してください。</b>根拠が自分の観察と合っているか、必ず確かめてください。</li>
+<li>使用前に学校・実習先の生成AI利用規定を確認してください。許可されていない場合はAI機能を使わず、入力・整理機能のみ使ってください。学校・指導者の指示がある場合はそちらに従ってください。</li>
+</ul>
+</div>
+<h3>困ったとき</h3>
+<ul>
+<li>図が出ない：通信環境を確認して再読み込み。入力内容は消えていません。</li>
+<li>描画が崩れた：「Mermaidコードを直接編集する」で直して再描画、または配置ビューで自由編集。</li>
+<li>保存したい：iPadは「iPad保存用画像を表示」→画像を長押し。PCはPNG／SVG／印刷。</li>
+<li>下書きは「下書き保存／復元」、自由編集は自動保存されます。</li>
+</ul>
+<button type="button" class="help-close-btn" id="helpCloseBtn" onclick="closeHelp()">閉じる</button>
+</div>
 </div>
 
 <script>
@@ -322,6 +402,12 @@ function showCdnWarning(){
   const el=document.getElementById('cdnWarning');
   if(el&&(!MERMAID_OK||!CYTOSCAPE_OK)){el.style.display='block';el.textContent='⚠️ '+cdnWarningText();}
 }
+
+const HELP_SEEN_KEY='kanrenzu_help_seen_v1';
+function openHelp(){var m=document.getElementById('helpModal');if(m){m.classList.add('open');var b=document.getElementById('helpCloseBtn');if(b)b.focus();}}
+function closeHelp(){var m=document.getElementById('helpModal');if(m)m.classList.remove('open');try{localStorage.setItem(HELP_SEEN_KEY,'1');}catch(e){}}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeHelp();});
+document.addEventListener('DOMContentLoaded',function(){var seen=false;try{seen=localStorage.getItem(HELP_SEEN_KEY)==='1';}catch(e){}if(!seen)openHelp();});
 const SAMPLE = `A氏、50歳・男性、BMI 25
 診断名：細菌性肺炎
 既往歴：なし
@@ -429,6 +515,119 @@ classDef treat fill:#e8f8f5,stroke:#16a085,stroke-dasharray:5 5,color:#000
 classDef risk fill:#ffffff,stroke:#999,stroke-dasharray:5 5,color:#000
 classDef problem fill:#fff9c4,stroke:#f39c12,stroke-width:3px,color:#000`;
 
+
+/* ===== 病態テンプレート（骨格＋患者側を重ねる） =====
+内蔵テンプレートは無料試作。将来の有料配布は、同じ形式のJSONファイルを
+外部読み込みする形を想定する（ツール自体は無料のまま）。 */
+const BUILTIN_TEMPLATES=[{"format": "bansou-kanrenzu-template", "version": 1, "id": "heart-failure-basic", "title": "心不全 病態関連図テンプレート", "disease": "心不全", "description": "原因から機序、左心不全と右心不全、治療と副作用、看護問題の候補までの骨格です。社会面・心理面・患者本人のマスは空欄に近い形にしてあります。自分の患者さんの観察に合わせて書き換え、合わないマスは消してください。", "guidance": ["患者本人・社会面・心理面のマスを、自分の患者さんの情報に書き換える", "当てはまらない原因・症状・治療のマスは消し、足りないものは足す", "看護問題は候補です。根拠が自分の観察と合うか確かめ、優先順位を付け直す", "実線は実在していること、点線は予測、太矢印は治療とケア。線の種類を見直す"], "patientInfoScaffold": "【心不全テンプレート 患者側メモ】\n患者本人（年齢・性別・背景・本人の思い）：\n社会面（仕事・家族・役割・生活習慣・塩分や水分のとり方）：\n心理面（不安・思い・だからどうなるか）：\n実際に観察した症状と検査値：\n使っている薬と、その作用・副作用の観察：\n生活への影響（ADL・活動範囲・退院後の生活）：", "mermaidCode": "flowchart TD\nsubgraph SOCIAL[\"社会面（左上）\"]\nS1[\"ここに社会面を書く<br>仕事・家族・生活習慣<br>塩分や水分のとり方\"]:::life\nS2[\"ここに家族と役割を書く<br>同居者・キーパーソン<br>家庭での役割\"]:::life\nend\nsubgraph PSYCHO[\"心理面（右上）\"]\nP1[\"ここに心理面を書く<br>息苦しさへの不安<br>再入院への思い\"]:::psycho\nP2[\"だからどうなるかを書く<br>活動を避ける<br>自信が下がる など\"]:::psycho\nP1 --> P2\nend\nPT([\"患者本人<br>年齢・性別・背景を書く<br>本人の思いも書く\"]):::patient\nPT --- S1\nPT --- S2\nPT --- P1\nA1[\"高血圧<br>長年の圧負荷\"]:::cause\nA2[\"虚血性心疾患<br>心筋梗塞など\"]:::cause\nA3[\"弁膜症\"]:::cause\nA4[\"心筋症・不整脈<br>糖尿病・腎機能低下\"]:::cause\nB1[\"心筋への負荷と障害\"]:::cause\nB2[\"収縮機能・拡張機能の低下<br>ポンプが需要に追いつかない\"]:::symptom\nD1[\"心不全\"]:::disease\nB3[\"心拍出量の低下\"]:::symptom\nB4[\"代償機構<br>交感神経とRAASの亢進\"]:::symptom\nB5[\"Naと水分の貯留<br>血管収縮\"]:::symptom\nB6[\"前負荷・後負荷の増大<br>心臓への負担がさらに増える\"]:::symptom\nL1[\"左室の圧上昇\"]:::symptom\nL2[\"肺静脈圧の上昇\"]:::symptom\nL3[\"肺うっ血\"]:::symptom\nL4[\"呼吸困難・起座呼吸<br>夜間発作性呼吸困難\"]:::symptom\nL5[\"低酸素<br>SpO2低下\"]:::symptom\nL6[\"肺水腫のリスク\"]:::risk\nR1[\"右心への負荷\"]:::symptom\nR2[\"体静脈のうっ血\"]:::symptom\nR3[\"浮腫・体重増加\"]:::symptom\nR4[\"頸静脈怒張\"]:::symptom\nR5[\"肝うっ血<br>食欲低下・腹部膨満感\"]:::symptom\nR6[\"腎うっ血と腎血流低下<br>尿量低下\"]:::symptom\nY1[\"易疲労感・活動耐性低下\"]:::symptom\nY2[\"末梢冷感\"]:::symptom\nPR1[\"#1 候補 肺うっ血による<br>呼吸困難と低酸素がある\"]:::problem\nPR2[\"#2 候補 心拍出量低下により<br>活動耐性とADLが低下している\"]:::problem\nPR3[\"#3 候補 体液貯留により<br>浮腫と皮膚障害のリスクがある\"]:::problem\nPR4[\"#4 候補 塩分・水分・服薬の管理不足で<br>再増悪する可能性がある\"]:::problem\nT1[\"利尿薬\"]:::treat\nE1[\"作用 尿量を増やし<br>うっ血を軽くする\"]:::treat\nX1[\"副作用に注意<br>低K血症・脱水・腎機能悪化\"]:::risk\nT2[\"ACE阻害薬・ARNI\"]:::treat\nE2[\"作用 血管拡張とRAAS抑制<br>後負荷を下げる\"]:::treat\nX2[\"副作用に注意<br>低血圧・高K血症・腎機能悪化<br>ACE阻害薬では空咳\"]:::risk\nT3[\"β遮断薬\"]:::treat\nE3[\"作用 心拍数と心筋の負担を下げ<br>長期的に心臓を守る\"]:::treat\nX3[\"副作用に注意<br>徐脈・低血圧<br>急性増悪時は開始と増量に注意\"]:::risk\nT4[\"MRA\"]:::treat\nE4[\"作用 Na排泄を促し<br>心筋の線維化を抑える\"]:::treat\nX4[\"副作用に注意<br>高K血症\"]:::risk\nT5[\"SGLT2阻害薬\"]:::treat\nE5[\"作用 尿糖とNaの排泄<br>体液量の調整を助ける\"]:::treat\nX5[\"副作用に注意<br>脱水・尿路や性器の感染\"]:::risk\nT6[\"酸素投与\"]:::treat\nE6[\"作用 低酸素を改善する\"]:::treat\nC1[\"ケア 呼吸状態の観察<br>起座位など安楽な体位\"]:::treat\nC2[\"ケア 体重・摂取量と排泄量<br>浮腫と尿量の観察\"]:::treat\nC3[\"ケア 活動と休息の調整<br>無理のない範囲で動く\"]:::treat\nC4[\"ケア 退院指導<br>塩分と水分・服薬・体重測定<br>受診の目安を一緒に確認\"]:::treat\nA1 --> B1\nA2 --> B1\nA3 --> B1\nA4 --> B1\nB1 --> B2\nB2 --> D1\nD1 --> B3\nB3 --> B4\nB4 --> B5\nB5 --> B6\nB6 --> B2\nD1 --> L1\nL1 --> L2\nL2 --> L3\nL3 --> L4\nL3 --> L5\nL3 -.-> L6\nL6 -.-> PR1\nL4 --> PR1\nL5 --> PR1\nD1 --> R1\nR1 --> R2\nR2 --> R3\nR2 --> R4\nR2 --> R5\nR2 --> R6\nB3 --> Y1\nB3 --> Y2\nB3 --> R6\nY1 --> PR2\nL4 --> PR2\nP2 --> PR2\nR3 --> PR3\nB5 --> PR3\nR6 -.-> PR3\nS1 -.-> PR4\nB5 -.-> PR4\nR3 -.-> PR4\nD1 --> P1\nT1 ==> E1\nE1 ==> L3\nE1 ==> R3\nT1 -.-> X1\nX1 -.-> PR3\nT2 ==> E2\nE2 ==> B6\nT2 -.-> X2\nT3 ==> E3\nE3 ==> B2\nT3 -.-> X3\nT4 ==> E4\nE4 ==> B5\nT4 -.-> X4\nT5 ==> E5\nE5 ==> B5\nT5 -.-> X5\nT6 ==> E6\nE6 ==> L5\nC1 ==> PR1\nC2 ==> PR3\nC2 ==> PR4\nC3 ==> PR2\nC4 ==> PR4\nclassDef patient fill:#fff0f5,stroke:#d81b60,stroke-width:3px,color:#000\nclassDef cause fill:#f5f5f5,stroke:#666,color:#000\nclassDef disease fill:#ffe6e6,stroke:#cc0000,stroke-width:2px,color:#000\nclassDef symptom fill:#fff4e6,stroke:#e67e22,color:#000\nclassDef life fill:#e8f4f8,stroke:#2980b9,color:#000\nclassDef psycho fill:#f3e8fd,stroke:#8e44ad,color:#000\nclassDef treat fill:#e8f8f5,stroke:#16a085,stroke-dasharray:5 5,color:#000\nclassDef risk fill:#ffffff,stroke:#999,stroke-dasharray:5 5,color:#000\nclassDef problem fill:#fff9c4,stroke:#f39c12,stroke-width:3px,color:#000"}];
+function templateById(id){return BUILTIN_TEMPLATES.find(function(t){return t.id===id;})||null;}
+function refreshTemplateSelect(){
+const sel=document.getElementById('templateSelect'); if(!sel)return;
+sel.innerHTML='';
+BUILTIN_TEMPLATES.forEach(function(t){
+const o=document.createElement('option'); o.value=t.id; o.textContent=t.title; sel.appendChild(o);
+});
+updateTemplateDescription();
+}
+function updateTemplateDescription(){
+const sel=document.getElementById('templateSelect');
+const el=document.getElementById('templateDescription');
+if(!sel||!el)return;
+const t=templateById(sel.value);
+el.textContent=t?(t.description||''):'';
+}
+function validateTemplateObject(t){
+if(!t||typeof t!=='object')return 'テンプレートの形式が正しくありません。';
+if(t.format!=='bansou-kanrenzu-template')return 'このファイルは病態テンプレート形式ではありません。';
+if(t.version!==1)return '対応していないテンプレートの版です（version '+String(t.version)+'）。';
+const code=String(t.mermaidCode||'').trim();
+if(!code)return 'テンプレートに図のデータがありません。';
+if(code.length>100000)return 'テンプレートが大きすぎます。';
+if(!/^(flowchart|graph)\s+(TD|TB|LR|RL|BT)\b/.test(code))return 'テンプレートの図データの形式が正しくありません。';
+if(/%%\{|^\s*click\s|javascript:|<script|onerror\s*=|href\s*=/im.test(code))return '安全でない記述を含むため読み込めません。';
+let g; try{g=parseMermaidToGraph(code);}catch(e){return 'テンプレートの図データを読み取れませんでした。';}
+if(!g.nodes||g.nodes.length<5)return 'テンプレートのマスが少なすぎます。';
+return null;
+}
+async function applyTemplate(t,sourceLabel){
+const err=validateTemplateObject(t);
+const statusEl=document.getElementById('status');
+if(err){alert(err+'\n既存の図は上書きしていません。');return false;}
+const code=String(t.mermaidCode).trim();
+const currentCode=document.getElementById('mermaidCode').value.trim();
+if(currentCode&&currentCode!==code){
+const ok=confirm('テンプレート「'+(t.title||t.disease||'無題')+'」を図に入れます。\n\n今表示している図は置き換わります（患者情報欄の文章は消えません）。\nよろしいですか？');
+if(!ok){statusEl.textContent='テンプレートの読み込みをキャンセルしました。今の図はそのままです。';return false;}
+}
+setBusyButtons(true);
+try{
+const ok=await renderMermaid(code);
+if(!ok)return false;
+// 患者情報欄が空なら、患者側を書くためのメモ枠を入れる。既存の文章は上書きしない。
+const ta=document.getElementById('patientInfo');
+let scaffoldNote='';
+if(t.patientInfoScaffold&&!ta.value.trim()){
+ta.value=String(t.patientInfoScaffold);
+ta.dispatchEvent(new Event('input',{bubbles:true}));
+scaffoldNote='患者情報欄に、患者側を書くメモ枠を入れました。';
+}else if(t.patientInfoScaffold&&ta.value.indexOf('テンプレート 患者側メモ')<0){
+ta.value=ta.value.trim()+'\n\n'+String(t.patientInfoScaffold);
+ta.dispatchEvent(new Event('input',{bubbles:true}));
+scaffoldNote='患者情報欄の末尾に、患者側を書くメモ枠を追加しました（既存の文章はそのままです）。';
+}
+const box=document.getElementById('templateNextSteps');
+const list=document.getElementById('templateGuidanceList');
+if(box&&list){
+list.innerHTML='';
+(Array.isArray(t.guidance)?t.guidance:[]).slice(0,8).forEach(function(s){
+const li=document.createElement('li'); li.textContent=String(s); list.appendChild(li);
+});
+box.style.display='block';
+}
+statusEl.textContent='✅ テンプレート「'+(t.title||'')+'」の骨格を図に入れました'+(sourceLabel?'（'+sourceLabel+'）':'')+'。'+scaffoldNote+'\n次は患者本人・社会面・心理面のマスを自分の患者さんに合わせて書き換えてください。看護問題は候補です。根拠が自分の観察と合うか確かめてください。';
+return true;
+}finally{setBusyButtons(false);}
+}
+async function loadSelectedTemplate(){
+const sel=document.getElementById('templateSelect');
+const t=sel?templateById(sel.value):null;
+if(!t)return alert('テンプレートを選んでください。');
+await applyTemplate(t,'内蔵テンプレート');
+}
+async function loadTemplateFromPaste(){
+const raw=document.getElementById('templateJsonInput').value.trim();
+if(!raw)return alert('テンプレートJSONを貼り付けてください。');
+let t; try{t=JSON.parse(raw);}catch(e){return alert('JSONとして読み取れませんでした。貼り付け内容を確認してください。既存の図は上書きしていません。');}
+await applyTemplate(t,'貼り付けJSON');
+}
+async function loadTemplateFromFile(){
+const input=document.getElementById('templateFile');
+const file=input&&input.files&&input.files[0];
+if(!file)return alert('テンプレートJSONファイルを選んでください。');
+if(file.size>300000)return alert('ファイルが大きすぎます。既存の図は上書きしていません。');
+let text;
+try{text=await file.text();}catch(e){return alert('ファイルを読めませんでした。既存の図は上書きしていません。');}
+let t; try{t=JSON.parse(text);}catch(e){return alert('JSONとして読み取れませんでした。テンプレートファイルか確認してください。既存の図は上書きしていません。');}
+await applyTemplate(t,'ファイル '+file.name);
+}
+async function exportCurrentAsTemplate(){
+const code=document.getElementById('mermaidCode').value.trim();
+if(!code)return alert('先に関連図を描画してください。その図をテンプレートJSONとして保存します。');
+const title=prompt('テンプレートのタイトル（例：肺炎 病態関連図テンプレート）');
+if(title===null||!title.trim())return;
+const disease=prompt('疾患名（例：肺炎）','')||'';
+const t={
+format:'bansou-kanrenzu-template',version:1,
+id:'custom-'+Date.now(),title:title.trim(),disease:disease.trim(),
+description:'',guidance:['患者本人・社会面・心理面のマスを、自分の患者さんの情報に書き換える','当てはまらないマスは消し、足りないものは足す','看護問題は候補です。根拠が自分の観察と合うか確かめる'],
+patientInfoScaffold:'【テンプレート 患者側メモ】\n患者本人（年齢・性別・背景・本人の思い）：\n社会面（仕事・家族・役割・生活習慣）：\n心理面（不安・思い・だからどうなるか）：\n実際に観察した症状と検査値：\n生活への影響（ADL・活動範囲・退院後の生活）：',
+mermaidCode:code
+};
+const blob=new Blob([JSON.stringify(t,null,2)],{type:'application/json;charset=utf-8'});
+const ok=await saveFileBlob(blob,'kanrenzu-template.json');
+document.getElementById('status').textContent=ok?'✅ テンプレートJSONを保存しました。配布する場合は、患者さんを特定できる情報が図に残っていないか必ず確認してください。':'⚠️ テンプレートJSONは保存されていません。';
+}
+
 window.onload=()=>{
 showCdnWarning();
 const k=localStorage.getItem('gemini_api_key'); if(k) document.getElementById('apiKey').value=k;
@@ -437,6 +636,8 @@ if(sharedMeta) document.getElementById('status').textContent='💡 14項目ツ�
 else if(localStorage.getItem('shared_nursing_assessment')) document.getElementById('status').textContent='💡 14項目ツールの保存データが見つかりました。「📥 14項目ツールから引用」で読み込めます。';
 try{ const nraw=localStorage.getItem('nurse_techo_record_json'); if(nraw){ const np=JSON.parse(nraw); const nwhen=np.savedAt?new Date(np.savedAt).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''; const cur=document.getElementById('status').textContent; document.getElementById('status').textContent=(cur?cur+' ':'')+'💡 ナース手帖の記録もあります（'+nwhen+'／'+(np.caseLabel||'')+'）。「📔 ナース手帖から引用」で追加できます。'; } }catch(e){}
 document.querySelectorAll('.chk').forEach(c=>c.addEventListener('change',updateProgress)); updateProgress();
+refreshTemplateSelect();
+const tplSel=document.getElementById('templateSelect'); if(tplSel)tplSel.addEventListener('change',updateTemplateDescription);
 };
 function updateProgress(){const all=document.querySelectorAll('.chk');const done=[...all].filter(c=>c.checked).length;document.getElementById('checkProgress').textContent=` ― ${done} / ${all.length} 完了`;}
 function isValidGeminiKeyKz(v){return /^(AIza|AQ\.)[0-9A-Za-z_.-]{20,}$/.test(String(v||'').trim());}
