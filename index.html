@@ -226,10 +226,11 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <div id="templateNextSteps" style="display:none;margin-top:10px;padding:10px 12px;background:#f3e8fd;border:1px solid #8e44ad;border-radius:8px;font-size:.85rem;line-height:1.7">
 <strong>次にやること（患者側を重ねる）</strong>
 <ol id="templateGuidanceList" style="margin:4px 0 8px;padding-left:20px"></ol>
-<p style="margin:0 0 8px">患者さんの材料は、上の「📥 14項目ツールから引用」「📔 ナース手帖から引用」で患者情報欄に入れられます。引用した文章は材料です。図へは、配置ビューの自由編集でマスを追加・書き換えして重ねてください。<b>「✨ 関連図を自動描画する（AI）」を押すと、テンプレートの骨格はAI生成の図に置き換わります。</b></p>
+<p style="margin:0 0 8px">患者さんの材料は、上の「📥 14項目ツールから引用」「📔 ナース手帖から引用」で患者情報欄に入れられます。引用した文章は材料です。図へは「✨ AIで患者情報を骨格に重ねる」で空欄マス（患者本人・社会面・心理面）だけを埋めるか、配置ビューの自由編集で手作業で重ねてください。<b>「✨ 関連図を自動描画する（AI）」を押すと、テンプレートの骨格はAI生成の図に置き換わります。</b></p>
 <div style="display:flex;gap:6px;flex-wrap:wrap">
 <button class="btn-import" onclick="importFrom14Koumoku()">📥 14項目から引用</button>
 <button class="btn-import" style="background:#5b8c5a" onclick="importFromNurseTecho()">📔 ナース手帖から引用</button>
+<button class="btn-import" style="background:#8e44ad" onclick="overlayPatientInfoWithAI()">✨ AIで患者情報を骨格に重ねる</button>
 <button class="btn-secondary" onclick="renderCenterView()">🎯 配置ビューで編集する</button>
 </div>
 </div>
@@ -409,7 +410,7 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <li>患者本人・社会面・心理面の空欄マスを、自分の患者さんの観察に合わせて書き換える。合わないマスは消し、足りないものは足す。</li>
 <li>看護問題は「候補」です。根拠が自分の観察と合うか確かめ、優先順位を付け直す。</li>
 </ol>
-<p>配布されたテンプレートは、外部テンプレート欄からJSONファイル／貼り付けで読み込めます。注意：「AI自動描画」を押すとテンプレートの骨格はAI生成の図に置き換わります。</p>
+<p>配布されたテンプレートは、外部テンプレート欄からJSONファイル／貼り付けで読み込めます。読み込んだ後は「AIで患者情報を骨格に重ねる」で空欄マスだけを埋められます。注意：「AI自動描画」を押すとテンプレートの骨格はAI生成の図に置き換わります。</p>
 <h3>大事な約束</h3>
 <div class="help-warn">
 <ul>
@@ -785,6 +786,91 @@ async function renderMermaid(code){
 }
 async function renderDemo(){setBusyButtons(true);try{const ok=await renderMermaid(DEMO_CODE);if(ok)document.getElementById('status').textContent='✅ デモ描画が完了しました（APIキー不要）。見本事例の全体関連図です。';}finally{setBusyButtons(false);}}
 async function renderFromCode(){const code=document.getElementById('mermaidCode').value.trim();if(!code)return alert('コードが空です。');setBusyButtons(true);try{const ok=await renderMermaid(code);if(ok)document.getElementById('status').textContent='✅ 再描画しました。';}finally{setBusyButtons(false);}}
+function skeletonNodeIds(code){
+const ids=new Set();
+String(code).split('\n').forEach(function(ln){
+const m=ln.match(/^\s*([A-Za-z][A-Za-z0-9]*)\s*(?:\[|\(\[)/);
+if(m&&m[1]!=='subgraph')ids.add(m[1]);
+});
+return ids;
+}
+async function overlayPatientInfoWithAI(){
+const apiKey=document.getElementById('apiKey').value.trim();
+const info=document.getElementById('patientInfo').value.trim();
+const skeleton=document.getElementById('mermaidCode').value.trim();
+const statusEl=document.getElementById('status');
+if(!apiKey)return alert('右上にGemini APIキーを入力してください。');
+if(!skeleton)return alert('先にテンプレートを図に入れてください。');
+const infoBody=info.replace(/【[^】]*テンプレート 患者側メモ】/g,'').replace(/(患者本人|社会面|心理面|実際に観察した症状と検査値|使っている薬と、その作用・副作用の観察|生活への影響)[^：\n]*：/g,'').trim();
+if(infoBody.length<20)return alert('患者情報欄に、患者さんの情報を入力してください（メモ枠の見出しだけでは重ねられません）。14項目ツールやナース手帖から引用もできます。');
+if(!MERMAID_OK){showCdnWarning();statusEl.textContent='⚠️ '+cdnWarningText()+' AI生成は開始していません（APIは呼び出していません）。';return;}
+setBusyButtons(true);statusEl.textContent='AIが患者情報を骨格に重ねています...（骨格は残し、空欄マスだけを埋めます）';
+const prompt=`あなたは看護教育の専門家です。病態関連図テンプレートの骨格（Mermaidコード）と患者情報を渡します。骨格を残したまま、患者本人・社会面・心理面の空欄マスだけを患者情報で埋めた、全体関連図のMermaidコードのみを出力してください。
+
+厳守すること：
+1. 出力は \`\`\`mermaid と \`\`\` で囲まれたコードブロックのみ。解説文は書かない。
+2. 骨格のマス（ノードID）と矢印は削除・改名しない。原因・機序・症状・治療・副作用・看護問題候補の文言も変えない。看護問題の「候補」表記は必ず残す。
+3. 書き換えてよいのは PT（患者本人）、S1・S2（社会面）、P1・P2（心理面）の文言だけ。患者情報に書かれている事実だけを使い、書かれていないことを作らない。情報がない項目は「ここに書く」のまま残す。
+4. 社会面・心理面のマスを最大2つまで追加してよい（IDはS3・P3など、:::life／:::psycho）。追加したマスは、関係する原因・看護問題候補へ実線 -->（実在）または点線 -.->（予測）でつなぐ。
+5. 患者さんを特定できる情報（氏名・病院名・日付など）は図に入れない。年齢は「70代」のように幅で書く。
+6. classDefは骨格のものをそのまま残す。ノード内テキストはダブルクォーテーションで囲み、改行は <br> を使う。
+
+【骨格】
+${skeleton}
+
+【患者情報】
+${info}`;
+const controller=(typeof AbortController!=='undefined')?new AbortController():null;
+let timedOut=false;
+const timeoutId=controller?setTimeout(function(){timedOut=true;controller.abort();},60000):null;
+try{
+const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{
+  method:'POST',
+  headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
+  body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{}}),
+  signal:controller?controller.signal:undefined
+});
+const responseText=await res.text();
+let data=null;
+try{data=JSON.parse(responseText);}catch(e){throw new Error('AIからの応答を読み取れませんでした。既存の図・コードは上書きしていません。');}
+if(!res.ok||(data&&data.error)){
+  const st=res.status;
+  const apiMsg=(st===400)?'送信内容またはAPIキーに問題があり、AIが受け付けませんでした。APIキーが正しいか確認してください。'
+    :(st===401||st===403)?'APIキーが無効か、このキーでは利用できない状態です。Google AI Studioでキーの状態を確認してください。'
+    :(st===404)?'使用するAIモデルが見つかりませんでした。時間をおいてもう一度お試しください。'
+    :(st===429)?'AIの利用制限（回数・上限）に達しました。しばらく待ってから、もう一度お試しください。'
+    :'AIサーバーでエラーが発生しました（コード '+st+'）。時間をおいて、もう一度お試しください。';
+  throw new Error('AIの呼び出しに失敗しました。'+apiMsg+'既存の図・コードは上書きしていません。');
+}
+const candidate=data&&Array.isArray(data.candidates)?data.candidates[0]:null;
+if(!candidate)throw new Error('AIから候補が返ってきませんでした。既存の図・コードは上書きしていません。');
+const finishReason=candidate.finishReason||'';
+if(finishReason&&finishReason!=='STOP')throw new Error('AIの出力が正常に完了しませんでした（終了理由: '+finishReason+'）。既存の図・コードは上書きしていません。');
+const parts=(candidate.content&&Array.isArray(candidate.content.parts))?candidate.content.parts:[];
+const raw=parts.map(function(p){return (p&&p.text)?p.text:'';}).join('').trim();
+if(!raw)throw new Error('AIから空の応答が返ってきました。既存の図・コードは上書きしていません。');
+const fence=raw.match(/```(?:mermaid)?\s*([\s\S]*?)```/);
+const code=(fence?fence[1]:raw).trim();
+if(!/^(flowchart|graph)\b/.test(code))throw new Error('AIの出力が関連図コードの形式になっていませんでした。既存の図・コードは上書きしていません。');
+const before=skeletonNodeIds(skeleton);
+const after=skeletonNodeIds(code);
+const missing=[...before].filter(function(id){return !after.has(id);});
+if(before.size&&missing.length>Math.max(2,Math.floor(before.size*0.1))){
+  throw new Error('AIの出力で骨格のマスが'+missing.length+'個消えていたため、反映しませんでした。もう一度お試しください。既存の図・コードは上書きしていません。');
+}
+const ok=await renderMermaid(code);
+if(ok){
+  statusEl.textContent='✅ 患者情報を骨格に重ねました。空欄マスの内容が自分の観察と合っているか確かめ、合わない原因・症状・治療のマスは消してください。看護問題は候補です。優先順位を付け直してください。';
+}
+}catch(err){
+  if(timedOut||(err&&err.name==='AbortError')){
+    statusEl.textContent='⚠️ AIの応答が60秒以内に返ってこなかったため中断しました。既存の図・コード・自動保存は上書きしていません。';
+  }else{
+    statusEl.textContent='⚠️ '+((err&&err.message)?err.message:String(err));
+  }
+}
+finally{if(timeoutId)clearTimeout(timeoutId);setBusyButtons(false);}
+}
 async function generateDiagram(){
 const apiKey=document.getElementById('apiKey').value.trim();
 const info=document.getElementById('patientInfo').value.trim();
