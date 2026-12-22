@@ -578,8 +578,25 @@ if(!sel||!el)return;
 const t=templateById(sel.value);
 el.textContent=t?(t.description||''):'';
 }
-function validateTemplateObject(t){
+function decodeNameCheck(codes){
+if(!Array.isArray(codes)||!codes.length||codes.length>64)return null;
+let out='';
+for(const n of codes){
+if(!Number.isInteger(n)||n<1||n>26)return null;
+out+=String.fromCharCode(96+n);
+}
+return out;
+}
+function validateTemplateObject(t,fileName){
 if(!t||typeof t!=='object')return 'テンプレートの形式が正しくありません。';
+if(t.nameCheck!==undefined){
+const expected=decodeNameCheck(t.nameCheck);
+if(!expected)return 'テンプレートの照合コードが正しくありません。';
+if(fileName){
+const base=String(fileName).replace(/\.[^.]*$/,'').toLowerCase().replace(/[^a-z]/g,'');
+if(base!==expected)return 'ファイル名とテンプレートの照合コードが一致しません。ファイル名を変更していないか確認してください（配布時のファイル名のまま読み込んでください）。';
+}
+}
 if(t.format!=='bansou-kanrenzu-template')return 'このファイルは病態テンプレート形式ではありません。';
 if(t.version!==1)return '対応していないテンプレートの版です（version '+String(t.version)+'）。';
 const code=String(t.mermaidCode||'').trim();
@@ -591,8 +608,8 @@ let g; try{g=parseMermaidToGraph(code);}catch(e){return 'テンプレートの�
 if(!g.nodes||g.nodes.length<5)return 'テンプレートのマスが少なすぎます。';
 return null;
 }
-async function applyTemplate(t,sourceLabel){
-const err=validateTemplateObject(t);
+async function applyTemplate(t,sourceLabel,fileName){
+const err=validateTemplateObject(t,fileName);
 const statusEl=document.getElementById('status');
 if(err){alert(err+'\n既存の図は上書きしていません。');return false;}
 const code=String(t.mermaidCode).trim();
@@ -650,7 +667,7 @@ if(file.size>300000)return alert('ファイルが大きすぎます。既存の�
 let text;
 try{text=await file.text();}catch(e){return alert('ファイルを読めませんでした。既存の図は上書きしていません。');}
 let t; try{t=JSON.parse(text);}catch(e){return alert('JSONとして読み取れませんでした。テンプレートファイルか確認してください。既存の図は上書きしていません。');}
-await applyTemplate(t,'ファイル '+file.name);
+await applyTemplate(t,'ファイル '+file.name,file.name);
 }
 async function exportCurrentAsTemplate(){
 const code=document.getElementById('mermaidCode').value.trim();
