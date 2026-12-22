@@ -239,45 +239,11 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <div role="alert" style="margin:10px 0;padding:10px 14px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.6;">⚠️ 患者さんを特定できる情報は入力しないでください（AI使用時はGoogleへ送信されます）。OK例「70代男性、肺炎で入院中」／NG例：氏名・病院名・入院日など。学校・実習先のAI規定も確認を。詳しくは <button type="button" class="help-open-btn" onclick="openHelp()">？ 使い方</button></div>
 <textarea id="patientInfo" placeholder="14項目ツールから引用するか、アセスメントデータを貼り付けてください。迷ったら、まず『見本事例を読み込む』で練習できます。"></textarea>
 
-<details class="step">
-<summary>はじめての人へ ― 関連図とは何か、9つの流れ</summary>
-
-<ol>
-<li><b>疾患を発症する原因</b>（例：喫煙、塩分のとりすぎ、加齢）</li>
-<li><b>疾患を発症する機序</b>（原因が、体の中でどう働いたか）</li>
-<li><b>疾患名</b></li>
-<li><b>症状が発生する機序</b>（疾患が、どうやって症状を起こすか）</li>
-<li><b>症状</b>（今、実際に起きていること）</li>
-<li><b>症状に対する治療</b></li>
-<li><b>治療によって起こる作用</b>（副作用も含む）</li>
-<li><b>患者の生活への影響</b>（＝看護問題。症状が生活をどう変えているか）</li>
-<li><b>影響に対して行うケア</b></li>
-</ol>
 
 
-</details>
 
-<details class="step">
-<summary>STEP(1) キーワードを拾う ― 4つの視点</summary>
 
-<div class="kw">
-<div><span class="badge b1">①</span> <b>病気・診断名</b><br>例：細菌性肺炎、高血圧</div>
-<div><span class="badge b2">②</span> <b>症状・検査値・現病歴・既往歴</b><br>例：発熱、咳嗽、SpO2 92〜93%（異常値を拾う）</div>
-<div><span class="badge b3">③</span> <b>生活・仕事・環境</b><br>例：IT企業勤務、睡眠5時間、妻と同居</div>
-<div><span class="badge b4">④</span> <b>気持ち・感情</b><br>例：申し訳なさ、不安、ストレス</div>
-</div>
-</details>
 
-<details class="step">
-<summary>STEP(2)〜(6) 書き方の流れ</summary>
-<ol>
-<li><b>STEP(2) 配置を決める：</b>中央やや上＝患者の基本情報、左上＝社会面、右上＝心理面、下半分＝身体面（病態）。A3横置きのイメージです。</li>
-<li><b>STEP(3) 骨組み：</b>疾患名 →「なぜ発症したか（機序）」→「それはなぜか（背景・生活）」。患者からいきなり疾患へつながず、個別性のストーリーを経由させます。</li>
-<li><b>STEP(4) 病態の肉付け：</b>疾患から症状まで一般的なメカニズムを一本道でつなぎ、間に中間ステップを挟みます（例：水分摂取不足 → 体内水分量の減少 → 脱水）。治療・ケアは対象のマスへ太矢印で向けます。</li>
-<li><b>STEP(5) 社会・心理面：</b>合言葉は「だからどうなる？」。マスを置いただけで終わらせず、気持ちの変化までつなぎ、最後に病態エリアともつなぎます。</li>
-<li><b>STEP(6) 看護問題を決める：</b>矢印が集まるマス＝看護問題。数は3〜6個、優先順位はマズローに基づき ①生命に直結 ②今の苦痛 ③退院後の生活への影響 の順です。</li>
-</ol>
-</details>
 
 <button id="generateBtn" class="btn-primary" onclick="generateDiagram()">✨ 関連図を自動描画する（AI）</button>
 <button class="btn-demo" id="demoBtn" onclick="renderDemo()">🎓 APIなしでデモ描画する（見本事例用）</button>
@@ -395,6 +361,45 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <p class="small">※関連図にはさまざまな書き方があります。学校・指導者から指示がある場合はそちらに従ってください。本ツールは学習支援用です。AIの出力は、考える順番を示す参考例です。丸写しせず、自分の言葉で書き直してください。根拠が自分の観察と合っているか、必ず確かめてください。</p>
 </div>
 
+<div class="panel" style="margin-top:14px"><h2 style="margin-top:0">患者中心型関連図の説明</h2>
+<details class="step">
+<summary>はじめての人へ ― 関連図とは何か、9つの流れ</summary>
+
+<ol>
+<li><b>疾患を発症する原因</b>（例：喫煙、塩分のとりすぎ、加齢）</li>
+<li><b>疾患を発症する機序</b>（原因が、体の中でどう働いたか）</li>
+<li><b>疾患名</b></li>
+<li><b>症状が発生する機序</b>（疾患が、どうやって症状を起こすか）</li>
+<li><b>症状</b>（今、実際に起きていること）</li>
+<li><b>症状に対する治療</b></li>
+<li><b>治療によって起こる作用</b>（副作用も含む）</li>
+<li><b>患者の生活への影響</b>（＝看護問題。症状が生活をどう変えているか）</li>
+<li><b>影響に対して行うケア</b></li>
+</ol>
+
+
+</details>
+<details class="step">
+<summary>STEP(1) キーワードを拾う ― 4つの視点</summary>
+
+<div class="kw">
+<div><span class="badge b1">①</span> <b>病気・診断名</b><br>例：細菌性肺炎、高血圧</div>
+<div><span class="badge b2">②</span> <b>症状・検査値・現病歴・既往歴</b><br>例：発熱、咳嗽、SpO2 92〜93%（異常値を拾う）</div>
+<div><span class="badge b3">③</span> <b>生活・仕事・環境</b><br>例：IT企業勤務、睡眠5時間、妻と同居</div>
+<div><span class="badge b4">④</span> <b>気持ち・感情</b><br>例：申し訳なさ、不安、ストレス</div>
+</div>
+</details>
+<details class="step">
+<summary>STEP(2)〜(6) 書き方の流れ</summary>
+<ol>
+<li><b>STEP(2) 配置を決める：</b>中央やや上＝患者の基本情報、左上＝社会面、右上＝心理面、下半分＝身体面（病態）。A3横置きのイメージです。</li>
+<li><b>STEP(3) 骨組み：</b>疾患名 →「なぜ発症したか（機序）」→「それはなぜか（背景・生活）」。患者からいきなり疾患へつながず、個別性のストーリーを経由させます。</li>
+<li><b>STEP(4) 病態の肉付け：</b>疾患から症状まで一般的なメカニズムを一本道でつなぎ、間に中間ステップを挟みます（例：水分摂取不足 → 体内水分量の減少 → 脱水）。治療・ケアは対象のマスへ太矢印で向けます。</li>
+<li><b>STEP(5) 社会・心理面：</b>合言葉は「だからどうなる？」。マスを置いただけで終わらせず、気持ちの変化までつなぎ、最後に病態エリアともつなぎます。</li>
+<li><b>STEP(6) 看護問題を決める：</b>矢印が集まるマス＝看護問題。数は3〜6個、優先順位はマズローに基づき ①生命に直結 ②今の苦痛 ③退院後の生活への影響 の順です。</li>
+</ol>
+</details>
+</div>
 <div id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" onclick="if(event.target===this)closeHelp()">
 <div class="help-dialog">
 <h2 id="helpTitle">？ 関連図メーカーの使い方</h2>
