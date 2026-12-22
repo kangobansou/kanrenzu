@@ -231,6 +231,7 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <button class="btn-import" onclick="importFrom14Koumoku()">📥 14項目から引用</button>
 <button class="btn-import" style="background:#5b8c5a" onclick="importFromNurseTecho()">📔 ナース手帖から引用</button>
 <button class="btn-import" style="background:#8e44ad" onclick="overlayPatientInfoWithAI()">✨ AIで患者情報を骨格に重ねる</button>
+<button class="btn-secondary" onclick="loadDummyPatientInfo()">📝 記入例（ダミー患者情報）を入れる</button>
 <button class="btn-secondary" onclick="renderCenterView()">🎯 配置ビューで編集する</button>
 </div>
 </div>
@@ -793,6 +794,22 @@ const m=ln.match(/^\s*([A-Za-z][A-Za-z0-9]*)\s*(?:\[|\(\[)/);
 if(m&&m[1]!=='subgraph')ids.add(m[1]);
 });
 return ids;
+}
+function loadDummyPatientInfo(){
+const ta=document.getElementById('patientInfo');
+if(ta.value.trim()&&ta.value.indexOf('記入例')<0&&!confirm('患者情報欄の今の内容を、記入例（ダミー）で置き換えますか？'))return;
+ta.value=[
+'【記入例（ダミー）心不全テンプレート 患者側メモ】',
+'※これは練習用の架空の患者さんです。自分の患者さんの情報に書き換えて使ってください。',
+'患者本人（年齢・性別・背景・本人の思い）：70代男性。元大工。息切れが強くなり入院中。「また畑仕事ができるようになりたい」と話す。',
+'社会面（仕事・家族・役割・生活習慣・塩分や水分のとり方）：妻と二人暮らし。娘は近所に住む。味の濃いものが好きで、漬物と味噌汁は毎食。退院後は畑仕事に戻りたい。',
+'心理面（不安・思い・だからどうなるか）：夜中に息苦しくなるのが怖く、眠るのが不安。動くと息が切れるので、病棟でもあまり歩かなくなっている。',
+'実際に観察した症状と検査値：歩行や入浴で息切れ。夜間、横になると息苦しく起き上がることがある。両足に浮腫。体重が1週間で2kg増えた。SpO2は安静時96％、歩行後92％。',
+'使っている薬と、その作用・副作用の観察：利尿薬で尿量が増えている。β遮断薬を内服中、脈拍は58回/分。立ち上がると少しふらつく。',
+'生活への影響（ADL・活動範囲・退院後の生活）：入浴は介助が必要。階段は休みながらでないと上がれない。退院後の塩分と水分の管理、毎日の体重測定が課題。',
+'その他：孫の運動会を見に行きたい。病院食は味が薄くて物足りないと言う。'
+].join('\n');
+document.getElementById('status').textContent='📝 記入例（ダミー患者情報）を入れました。心不全テンプレートを読み込んで「✨ AIで患者情報を骨格に重ねる」を試せます。自分の患者さんの情報に書き換えて使ってください。';
 }
 async function overlayPatientInfoWithAI(){
 const apiKey=document.getElementById('apiKey').value.trim();
