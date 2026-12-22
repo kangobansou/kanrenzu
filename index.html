@@ -1135,6 +1135,7 @@ async function getPNGBlob(){const data=await exportSVGData();if(!data)return nul
 async function downloadSVG(){
   const data=await exportSVGData(); if(!data)return alert('先に関連図を描画してください。');
   const blob=new Blob([data.text],{type:'image/svg+xml;charset=utf-8'});
+  document.getElementById('status').textContent='共有シートで「“ファイル”に保存」を選んでください（SVGは写真アプリには入りません）。';
   const okSvg=await saveFileBlob(blob,'kanrenzu.svg'); if(!okSvg) document.getElementById('status').textContent='⚠️ SVGは保存されていません。';
 }
 let diagramZoom=1;
