@@ -282,6 +282,7 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <button id="generateBtn" class="btn-primary" onclick="generateDiagram()">✨ 関連図を自動描画する（AI）</button>
 <button class="btn-demo" id="demoBtn" onclick="renderDemo()">🎓 APIなしでデモ描画する（見本事例用）</button>
 <div id="status"></div>
+<div id="save-action-box" style="display:none;margin:8px 0"></div>
 
 <details>
 <summary>✏️ Mermaidコードを直接編集する（先生の添削・手直し用）</summary>
@@ -1072,6 +1073,40 @@ function svgToPNGBlob(data){
     img.src=url;
   });
 }
+function showSaveAction(blob,filename){
+  // 生成に時間がかかるとiPhoneでは共有シートが開けないことがあるため、
+  // もう一度タップしてもらう保存ボタンを出す（タップ直後なら共有シートが開く）
+  const box=document.getElementById('save-action-box');
+  if(!box)return false;
+  box.innerHTML='';
+  const btn=document.createElement('button');
+  btn.className='btn-import';btn.style.background='#16a085';
+  btn.textContent='💾 '+filename+' を保存する（ここをタップ）';
+  btn.onclick=async function(){
+    try{
+      const file=new File([blob],filename,{type:blob.type});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        await navigator.share({files:[file]});
+        box.style.display='none';
+        document.getElementById('status').textContent='✅ 保存しました。';
+        return;
+      }
+    }catch(e){
+      if(e && e.name==='AbortError'){
+        document.getElementById('status').textContent='共有シートを閉じました。保存する場合は、もう一度ボタンをタップしてください。';
+        return;
+      }
+    }
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    box.style.display='none';
+  };
+  box.appendChild(btn);
+  box.style.display='block';
+  box.scrollIntoView({behavior:'smooth',block:'center'});
+  return true;
+}
 async function saveFileBlob(blob,filename){
   if(!blob)return false;
   // iPhone/iPadはダウンロード属性が効かないため、共有シート（「画像を保存」）を使う
@@ -1082,8 +1117,14 @@ async function saveFileBlob(blob,filename){
       return true;
     }
   }catch(e){
-    if(e && e.name==='AbortError'){ alert('保存をキャンセルしました。ファイルは保存されていません。'); return false; }
-    alert('共有シートでの保存に失敗しました（'+(e&&e.message?e.message:e)+'）。ダウンロード方式で再試行します。');
+    // AbortErrorは「本人が閉じた」場合だけでなく、生成に時間がかかって
+    // タップの有効期限が切れた場合にも出る。キャンセルと決めつけず、
+    // もう一度タップできる保存ボタンを出す。
+    if(showSaveAction(blob,filename)){
+      document.getElementById('status').textContent='保存の準備ができました。下の「保存する」ボタンをタップしてください。';
+      return true;
+    }
+    return false;
   }
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
