@@ -204,7 +204,7 @@ select{border-radius:999px!important;padding:9px 14px!important}
 </div>
 <details class="step" open id="templateBox">
 <summary>🧩 病態テンプレート（疾患の骨格から始める）</summary>
-<p class="small">疾患の骨格を図に入れ、患者さんの情報を重ねます。完成図ではないので、観察に合わせて書き換えてください。</p>
+
 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
 <select id="templateSelect" style="flex:1 1 180px;padding:8px;border:1px solid var(--border);border-radius:6px"></select>
 <button class="btn-import" style="background:#8e44ad" onclick="loadSelectedTemplate()">🧩 テンプレートを図に入れる</button>
@@ -212,7 +212,7 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <p class="small" id="templateDescription" style="margin:6px 0 0"></p>
 <details style="margin-top:8px">
 <summary class="small">外部テンプレートを読み込む／書き出す（JSON）</summary>
-<p class="small">配布されたJSONをファイル／貼り付けで読み込めます（外部へ送信されません）。</p>
+
 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
 <input type="file" id="templateFile" accept=".json,application/json" style="flex:1 1 180px">
 <button class="btn-secondary" onclick="loadTemplateFromFile()">📂 ファイルから読み込む</button>
@@ -226,7 +226,7 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <div id="templateNextSteps" style="display:none;margin-top:10px;padding:10px 12px;background:#f3e8fd;border:1px solid #8e44ad;border-radius:8px;font-size:.85rem;line-height:1.7">
 <strong>次にやること（患者側を重ねる）</strong>
 <ol id="templateGuidanceList" style="margin:4px 0 8px;padding-left:20px"></ol>
-<p style="margin:0 0 8px">患者さんの材料は、上の「📥 14項目ツールから引用」「📔 ナース手帖から引用」で患者情報欄に入れられます。引用した文章は材料です。図へは「✨ AIで患者情報を骨格に重ねる」で、患者情報を骨格のマス・社会面・心理面に仕分けて統合できます。図に入れられなかった情報は一覧で返るので、取りこぼしを確認できます。配置ビューの自由編集で手作業で重ねることもできます。<b>「✨ 関連図を自動描画する（AI）」を押すと、テンプレートの骨格はAI生成の図に置き換わります。</b></p>
+
 <div style="display:flex;gap:6px;flex-wrap:wrap">
 <button class="btn-import" onclick="importFrom14Koumoku()">📥 14項目から引用</button>
 <button class="btn-import" style="background:#5b8c5a" onclick="importFromNurseTecho()">📔 ナース手帖から引用</button>
@@ -241,7 +241,7 @@ select{border-radius:999px!important;padding:9px 14px!important}
 
 <details class="step">
 <summary>はじめての人へ ― 関連図とは何か、9つの流れ</summary>
-<p>関連図は、対象を理解し、看護問題をとらえるためのツールです。患者さんを中心に、病気の原因からケアまでが広がっていく図で、その広がりが「その人らしさ（個別性）」になります。書き始めは、今出ている症状を抜き出すところからで大丈夫です。</p>
+
 <ol>
 <li><b>疾患を発症する原因</b>（例：喫煙、塩分のとりすぎ、加齢）</li>
 <li><b>疾患を発症する機序</b>（原因が、体の中でどう働いたか）</li>
@@ -253,13 +253,13 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <li><b>患者の生活への影響</b>（＝看護問題。症状が生活をどう変えているか）</li>
 <li><b>影響に対して行うケア</b></li>
 </ol>
-<p>病態関連図（1〜5）が書けたら、患者さんの状態を書いていきます。症状が患者さんにどんな影響を与え、どんな状態にしているのか。発達段階、加齢変化、家族（家族構成・家庭での役割）、社会関係（他者との交流・生きがい）も、患者さんを中心に広げてください。</p>
-<p><b>線の使い分け：</b>実在していること・実在している原因と結果は実線、今後起こりうること・予測される原因と結果は点線。治療と看護（ケア）は、対象に向けて太矢印で示します。</p>
+
+
 </details>
 
 <details class="step">
 <summary>STEP(1) キーワードを拾う ― 4つの視点</summary>
-<p>記録・カルテ・アセスメントシートから、迷ったら全部拾うのが原則です。医療用語だけでなく生活や気持ちの言葉もそのまま拾ってください。</p>
+
 <div class="kw">
 <div><span class="badge b1">①</span> <b>病気・診断名</b><br>例：細菌性肺炎、高血圧</div>
 <div><span class="badge b2">②</span> <b>症状・検査値・現病歴・既往歴</b><br>例：発熱、咳嗽、SpO2 92〜93%（異常値を拾う）</div>
@@ -286,7 +286,7 @@ select{border-radius:999px!important;padding:9px 14px!important}
 
 <details>
 <summary>✏️ Mermaidコードを直接編集する（先生の添削・手直し用）</summary>
-<p class="small">AIの描画が崩れたときや、授業で一部だけ直したいときは、ここを編集して再描画できます。これが「描いて終わり」にしないための編集機能です。</p>
+
 <textarea id="mermaidCode" class="code" placeholder="生成後にここへコードが入ります"></textarea>
 <button class="btn-import" id="redrawBtn" style="width:100%;margin-top:6px" onclick="renderFromCode()">🔄 編集したコードで再描画</button>
 </details>
@@ -366,7 +366,7 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <button class="btn-secondary" onclick="downloadCenterPNG()">⬇️ 配置ビュー高画質PNG</button>
 </span>
 </div>
-<p class="small">左上＝社会面、右上＝心理面、中央〜下＝病態、最下段＝看護問題。ドラッグでマスを動かせます。</p>
+
 <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0">
 <strong class="small">✏️ 自由編集：</strong>
 <select id="newNodeClass" style="padding:7px;border:1px solid var(--border);border-radius:6px">
@@ -387,7 +387,7 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <button class="btn-outline" onclick="resetCenterView()">↺ 配置をリセット</button>
 <span class="small" id="freeEditStatus">マスをクリックで選択、ダブルクリックで文字編集できます。</span>
 </div>
-<p class="small">自由編集は自動保存されます。新しい図を生成・再描画すると前回の自由編集は破棄されます。</p>
+
 <div id="cy" style="height:640px;border:1px dashed var(--border);border-radius:6px;background:#fff"></div>
 </div>
 </div>
@@ -422,6 +422,17 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <li>使用前に学校・実習先の生成AI利用規定を確認してください。許可されていない場合はAI機能を使わず、入力・整理機能のみ使ってください。学校・指導者の指示がある場合はそちらに従ってください。</li>
 </ul>
 </div>
+<h3>詳しい説明</h3>
+<p style="margin:0 0 8px">患者さんの材料は、上の「📥 14項目ツールから引用」「📔 ナース手帖から引用」で患者情報欄に入れられます。引用した文章は材料です。図へは「✨ AIで患者情報を骨格に重ねる」で、患者情報を骨格のマス・社会面・心理面に仕分けて統合できます。図に入れられなかった情報は一覧で返るので、取りこぼしを確認できます。配置ビューの自由編集で手作業で重ねることもできます。<b>「✨ 関連図を自動描画する（AI）」を押すと、テンプレートの骨格はAI生成の図に置き換わります。</b></p>
+<p>関連図は、対象を理解し、看護問題をとらえるためのツールです。患者さんを中心に、病気の原因からケアまでが広がっていく図で、その広がりが「その人らしさ（個別性）」になります。書き始めは、今出ている症状を抜き出すところからで大丈夫です。</p>
+<p>病態関連図（1〜5）が書けたら、患者さんの状態を書いていきます。症状が患者さんにどんな影響を与え、どんな状態にしているのか。発達段階、加齢変化、家族（家族構成・家庭での役割）、社会関係（他者との交流・生きがい）も、患者さんを中心に広げてください。</p>
+<p><b>線の使い分け：</b>実在していること・実在している原因と結果は実線、今後起こりうること・予測される原因と結果は点線。治療と看護（ケア）は、対象に向けて太矢印で示します。</p>
+<p>記録・カルテ・アセスメントシートから、迷ったら全部拾うのが原則です。医療用語だけでなく生活や気持ちの言葉もそのまま拾ってください。</p>
+<p class="small">AIの描画が崩れたときや、授業で一部だけ直したいときは、ここを編集して再描画できます。これが「描いて終わり」にしないための編集機能です。</p>
+<p class="small">左上＝社会面、右上＝心理面、中央〜下＝病態、最下段＝看護問題。ドラッグでマスを動かせます。</p>
+<p class="small">自由編集は自動保存されます。新しい図を生成・再描画すると前回の自由編集は破棄されます。</p>
+<p class="small">疾患の骨格を図に入れ、患者さんの情報を重ねます。完成図ではないので、観察に合わせて書き換えてください。</p>
+<p class="small">配布されたJSONをファイル／貼り付けで読み込めます（外部へ送信されません）。</p>
 <h3>困ったとき</h3>
 <ul>
 <li>図が出ない：通信環境を確認して再読み込み。入力内容は消えていません。</li>
