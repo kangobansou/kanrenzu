@@ -32,7 +32,7 @@ button:disabled{opacity:.5}
 .btn-outline{background:#fff;border:1px solid var(--border);color:#333}
 .legend{display:flex;flex-wrap:wrap;gap:8px;font-size:.78rem;margin-bottom:10px;padding:8px;background:#f1f3f5;border-radius:6px}
 .legend span{padding:2px 8px;border-radius:4px;border:1px solid #ccc;background:#fff}
-#diagram-area{min-height:520px;max-width:100%;overflow:auto;border:1px dashed var(--border);border-radius:6px;padding:12px;background:#fff;text-align:center}
+#diagram-area{min-height:240px;max-width:100%;overflow:auto;border:1px dashed var(--border);border-radius:6px;padding:12px;background:#fff;text-align:center}
 #image-preview-box{display:none;margin-top:12px;padding:12px;background:#fff3cd;border:1px solid #ffeeba;border-radius:6px;text-align:center}
 #image-preview-box img{max-width:100%;border:1px solid #ccc;margin-top:8px}
 #status{margin-top:8px;font-size:.85rem;color:var(--primary);font-weight:bold;white-space:pre-wrap}
@@ -283,7 +283,7 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <button class="btn-outline" onclick="zoomStep(0.25)">＋ 拡大</button>
 <button class="btn-outline" onclick="zoomStep(-0.25)">－ 縮小</button>
 </div>
-<div id="diagram-area"><p style="color:#888;margin-top:180px">左側からデータを読み込み、「自動描画」または「デモ描画」を押してください。</p></div>
+<div id="diagram-area"><p style="color:#888;margin-top:80px">左側からデータを読み込み、「自動描画」または「デモ描画」を押してください。</p></div>
 
 <div id="image-preview-box">
 <strong>📱 iPadでの保存方法：下の画像を長押し →「写真に保存」</strong><br>
@@ -803,6 +803,76 @@ function fitDiagramReadable(){
   diagramZoom=size.w?Math.min(1,cw/size.w):1;
   area.scrollLeft=0;
 }
+
+/* ===== A4横比率レイアウト =====
+原因: 治療・ケア・原因など入次数のないマスが全部最上段に並び、TDでも横長の帯になる。
+対策: 描画時だけ不可視リンク(~~~)で段を折り返す足場を付け、複数候補を実際に描画して
+A4横比率(297:210)に最も近いものを選ぶ。保存されるコード自体は元のまま。 */
+let lastLayoutCode='', lastLayoutSource='';
+function parseGraphForLayout(code){
+  const nodes={},edges=[];
+  const defRe=/([A-Za-z][\w]*)\(\["([^"]*)"\]\)(?::::([\w]+))?|([A-Za-z][\w]*)\["([^"]*)"\](?::::([\w]+))?/g;let mm;
+  while((mm=defRe.exec(code))!==null){const id=mm[1]||mm[4];if(!nodes[id])nodes[id]={id:id,cls:mm[3]||mm[6]||'cause'};}
+  String(code).split('\n').forEach(function(raw){
+    const line=raw.trim();
+    if(!line||/^(subgraph|classDef|flowchart|graph)/.test(line)||line==='end')return;
+    const toks=line.match(/[A-Za-z][\w]*|-->|---|-\.->|==>/g);
+    if(!toks||toks.length<3)return;
+    let seq=[],exp=true;
+    toks.forEach(function(t){if(['-->','---','-.->','==>'].indexOf(t)>=0){seq.push(t);exp=false;}else if(seq.length===0||!exp){seq.push(t);exp=true;}});
+    for(let i=0;i+2<seq.length;i+=2){
+      const a=seq[i],op=seq[i+1],b=seq[i+2];
+      if(!nodes[a])nodes[a]={id:a,cls:'cause'};
+      if(!nodes[b])nodes[b]={id:b,cls:'cause'};
+      edges.push({a:a,op:op,b:b});
+    }
+  });
+  // subgraphのID自体はマスではない
+  String(code).split('\n').forEach(function(raw){
+    const m=raw.trim().match(/^subgraph\s+([A-Za-z][\w]*)/);
+    if(m)delete nodes[m[1]];
+  });
+  return {nodes:Object.values(nodes),edges:edges};
+}
+function scaffoldLayoutCode(code,cols,order){
+  const g=parseGraphForLayout(code);
+  const dep={};g.nodes.forEach(function(n){dep[n.id]=0;});
+  for(let k=0;k<g.nodes.length;k++)g.edges.forEach(function(e){
+    if(e.op==='---')return;
+    if(dep[e.b]<dep[e.a]+1)dep[e.b]=dep[e.a]+1;
+  });
+  const stage={patient:0,life:0,psycho:0,cause:1,disease:2,symptom:3,risk:3,problem:4,treat:5};
+  const ord=g.nodes.slice();
+  if(order==='stage')ord.sort(function(a,b){return ((stage[a.cls]??3)-(stage[b.cls]??3))||(dep[a.id]-dep[b.id]);});
+  const extra=[];
+  for(let i=0;i+cols<ord.length;i++)extra.push(ord[i].id+' ~~~ '+ord[i+cols].id);
+  return code+'\n'+extra.join('\n');
+}
+async function renderBestLayout(code){
+  // 方向は常に上から下（LR等で横に伸びるのを防ぐ）
+  const base=String(code).replace(/^(\s*)(flowchart|graph)\s+(TD|TB|LR|RL|BT)\b/m,'$1$2 TD');
+  const g=parseGraphForLayout(base);
+  const candidates=[base];
+  if(g.nodes.length>=16){
+    [3,5,7,9].forEach(function(c){candidates.push(scaffoldLayoutCode(base,c,'stage'));});
+    [5,7].forEach(function(c){candidates.push(scaffoldLayoutCode(base,c,'orig'));});
+  }
+  let best=null,bestScore=Infinity,firstErr=null;
+  for(const cand of candidates){
+    try{
+      const r=await mermaid.render('mermaid-svg-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),cand);
+      const m=r.svg.match(/viewBox="([^"]+)"/);
+      let score=Infinity;
+      if(m){const vb=m[1].split(/\s+/).map(Number);if(vb[2]>0&&vb[3]>0)score=Math.abs(Math.log((vb[2]/vb[3])/(297/210)));}
+      if(score<bestScore){bestScore=score;best={svg:r.svg,layoutCode:cand};}
+      if(bestScore<0.03)break;
+    }catch(err){if(!firstErr)firstErr=err;}
+  }
+  if(!best)throw firstErr||new Error('描画できませんでした');
+  lastLayoutCode=best.layoutCode;lastLayoutSource=code;
+  return best.svg;
+}
+
 async function renderMermaid(code){
   if(!MERMAID_OK){
     showCdnWarning();
@@ -810,7 +880,7 @@ async function renderMermaid(code){
     return false;
   }
   try{
-    const {svg}=await mermaid.render('mermaid-svg-'+Date.now(),code);
+    const svg=await renderBestLayout(code);
     // 成功してから初めて既存の図とコードを置き換える（失敗時に前の図・自動保存を失わない）
     document.getElementById('mermaidCode').value=code;
     document.getElementById('diagram-area').innerHTML=svg;
@@ -972,6 +1042,7 @@ classDef psycho fill:#f3e8fd,stroke:#8e44ad,stroke-width:1.5px,color:#000
 classDef treat fill:#e8f8f5,stroke:#16a085,stroke-width:1px,stroke-dasharray: 5 5,color:#000
 classDef risk fill:#ffffff,stroke:#999,stroke-width:1px,stroke-dasharray: 5 5,color:#000
 classDef problem fill:#fff9c4,stroke:#f39c12,stroke-width:3px,color:#000
+9b. 図全体がA4横に収まるよう、マスは全部で40個以内、1マスの文言は2行以内・1行12文字程度に抑えること。細かい情報はマスを増やさず、近いマスにまとめること。
 9. 中心ノードは PT(["患者本人<br>年齢・性別・背景・本人の思い"]):::patient とし、テキストは必ず「患者本人」から始めること。ノード内テキストは必ずダブルクォーテーションで囲み、改行は <br> を使う。括弧・シャープ・コロンなど記号はテキスト内に直接書かない（# は看護問題の先頭のみ可）。
 
 
@@ -1089,7 +1160,8 @@ async function exportSVGData(){
   if(code&&MERMAID_OK){
     try{
       mermaid.initialize(mermaidConfig(false));
-      const {svg}=await mermaid.render('mermaid-export-'+Date.now(),code);
+      const exportCode=(lastLayoutSource===code&&lastLayoutCode)?lastLayoutCode:scaffoldLayoutCode(String(code).replace(/^(\s*)(flowchart|graph)\s+(TD|TB|LR|RL|BT)\b/m,'$1$2 TD'),7,'stage');
+      const {svg}=await mermaid.render('mermaid-export-'+Date.now(),exportCode);
       const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
       const el=doc.querySelector('svg');
       const size=getDiagramSize(el);
