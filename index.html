@@ -47,7 +47,8 @@ summary{font-weight:bold;cursor:pointer;font-size:.9rem}
 .b1{background:#cc0000}.b2{background:#e67e22}.b3{background:#2980b9}.b4{background:#8e44ad}
 .small{font-size:.8rem;color:#666}
 .progress{font-size:.85rem;font-weight:bold;color:var(--accent)}
-@media print{header,.left-panel,.toolbar-print,#helpModal,.help-open-btn{display:none!important}.grid{grid-template-columns:1fr}body{padding:0}}
+@page{size:A4 landscape;margin:10mm}
+@media print{header,.left-panel,.toolbar-print,#helpModal,.help-open-btn{display:none!important}.grid{grid-template-columns:1fr}body{padding:0}#diagram-area{border:none;overflow:visible;min-height:0}#diagram-area svg{width:100%!important;max-width:277mm!important;max-height:185mm;height:auto!important}}
 .help-open-btn{background:#fff;border:1px solid var(--series-border);border-radius:999px;padding:4px 12px;font-size:.85rem;font-weight:700;color:var(--series-primary-dark);cursor:pointer}
 #helpModal{display:none;position:fixed;inset:0;z-index:2000;background:rgba(20,35,30,.55);padding:14px;overflow-y:auto}
 #helpModal.open{display:block}
@@ -456,7 +457,8 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <script>
 const MERMAID_OK=(typeof mermaid!=='undefined'&&!!mermaid&&typeof mermaid.render==='function'&&!window.__mermaidCdnFailed);
 const CYTOSCAPE_OK=(typeof cytoscape==='function'&&!window.__cytoscapeCdnFailed);
-if(MERMAID_OK)mermaid.initialize({startOnLoad:false,theme:'default',securityLevel:'antiscript',flowchart:{htmlLabels:true,curve:'basis'}});
+function mermaidConfig(htmlLabels){return {startOnLoad:false,theme:'default',securityLevel:'antiscript',themeVariables:{fontSize:'15px'},flowchart:{htmlLabels:htmlLabels,curve:'basis',nodeSpacing:32,rankSpacing:30,wrappingWidth:170,useMaxWidth:true}};}
+if(MERMAID_OK)mermaid.initialize(mermaidConfig(true));
 function cdnWarningText(){
   const parts=[];
   if(!MERMAID_OK)parts.push('図を描く部品（Mermaid）を読み込めなかったため、関連図の描画・デモ描画・AI生成・PNG/SVG出力ができません。通信環境を確認してページを再読み込みしてください。入力内容とコードは消えていません。');
@@ -788,6 +790,24 @@ function clearText(){
 function setBusyButtons(busy){
   ['generateBtn','demoBtn','redrawBtn'].forEach(function(id){const b=document.getElementById(id);if(b)b.disabled=!!busy;});
 }
+let diagramZoom=1;
+function fitDiagramReadable(){
+  const area=document.getElementById('diagram-area');
+  const svgEl=area?area.querySelector('svg'):null;
+  if(!area||!svgEl)return;
+  const size=getDiagramSize(svgEl);
+  const cw=Math.max(280,area.clientWidth-24);
+  svgEl.style.display='block'; svgEl.style.margin='0 auto'; svgEl.style.height='auto';
+  if(!(size.w>cw)){
+    svgEl.style.width='100%'; svgEl.style.maxWidth='100%'; diagramZoom=1; return;
+  }
+  // 横に広い図は画面幅まで縮小せず、文字が読める大きさで表示して横スクロールさせる
+  const maxRatio=cw<600?3:1.8;
+  const displayW=Math.round(Math.max(cw,Math.min(size.w*0.72,cw*maxRatio)));
+  svgEl.style.maxWidth='none'; svgEl.style.width=displayW+'px';
+  diagramZoom=displayW/size.w;
+  area.scrollLeft=Math.max(0,(displayW-cw)/2);
+}
 async function renderMermaid(code){
   if(!MERMAID_OK){
     showCdnWarning();
@@ -799,6 +819,7 @@ async function renderMermaid(code){
     // 成功してから初めて既存の図とコードを置き換える（失敗時に前の図・自動保存を失わない）
     document.getElementById('mermaidCode').value=code;
     document.getElementById('diagram-area').innerHTML=svg;
+    fitDiagramReadable();
     return true;
   }catch(err){
     const msg=(err&&err.message?String(err.message):String(err)).split('\n')[0];
@@ -1047,14 +1068,24 @@ function getDiagramSize(svgEl){
   if(vb && vb.width>0 && vb.height>0) return {w:vb.width,h:vb.height};
   const bbox=svgEl.getBoundingClientRect(); return {w:bbox.width||800,h:bbox.height||600};
 }
+const A4_RATIO=297/210;
+function padSVGToA4(el,size){
+  // 余白を足してA4横（297x210mm）の比率に収める。図自体は伸縮させない
+  let w=size.w,h=size.h;
+  if(w/h<A4_RATIO) w=h*A4_RATIO; else h=w/A4_RATIO;
+  const vb=(el.viewBox&&el.viewBox.baseVal)?el.viewBox.baseVal:{x:0,y:0};
+  el.setAttribute('viewBox',(vb.x-(w-size.w)/2)+' '+(vb.y-(h-size.h)/2)+' '+w+' '+h);
+  el.setAttribute('width',Math.round(w)); el.setAttribute('height',Math.round(h));
+  return {w:w,h:h};
+}
 function serializedDiagramSVG(){
   const svgEl=document.querySelector('#diagram-area svg'); if(!svgEl)return null;
   const size=getDiagramSize(svgEl);
   const clone=svgEl.cloneNode(true);
   clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
-  clone.setAttribute('width',Math.round(size.w)); clone.setAttribute('height',Math.round(size.h));
+  const padded=padSVGToA4(clone,size);
   clone.removeAttribute('style'); clone.style.maxWidth='none'; clone.style.background='#ffffff';
-  return {text:new XMLSerializer().serializeToString(clone), w:size.w, h:size.h};
+  return {text:new XMLSerializer().serializeToString(clone), w:padded.w, h:padded.h};
 }
 // ── 出力（iPhone/iPad対応：共有シート経由で保存） ──
 async function exportSVGData(){
@@ -1062,18 +1093,18 @@ async function exportSVGData(){
   const code=document.getElementById('mermaidCode').value.trim();
   if(code&&MERMAID_OK){
     try{
-      mermaid.initialize({startOnLoad:false,theme:'default',securityLevel:'antiscript',flowchart:{htmlLabels:false,curve:'basis'}});
+      mermaid.initialize(mermaidConfig(false));
       const {svg}=await mermaid.render('mermaid-export-'+Date.now(),code);
       const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
       const el=doc.querySelector('svg');
       const size=getDiagramSize(el);
       el.setAttribute('xmlns','http://www.w3.org/2000/svg');
-      el.setAttribute('width',Math.round(size.w)); el.setAttribute('height',Math.round(size.h));
+      const padded=padSVGToA4(el,size);
       el.removeAttribute('style'); el.style.maxWidth='none'; el.style.background='#ffffff';
-      return {text:new XMLSerializer().serializeToString(el), w:size.w, h:size.h};
+      return {text:new XMLSerializer().serializeToString(el), w:padded.w, h:padded.h};
     }catch(e){ /* 失敗時は画面のSVGを使う */ }
     finally{
-      mermaid.initialize({startOnLoad:false,theme:'default',securityLevel:'antiscript',flowchart:{htmlLabels:true,curve:'basis'}});
+      mermaid.initialize(mermaidConfig(true));
     }
   }
   return serializedDiagramSVG();
@@ -1160,7 +1191,6 @@ async function downloadSVG(){
   document.getElementById('status').textContent='共有シートで「“ファイル”に保存」を選んでください（SVGは写真アプリには入りません）。';
   const okSvg=await saveFileBlob(blob,'kanrenzu.svg'); if(!okSvg) document.getElementById('status').textContent='⚠️ SVGは保存されていません。';
 }
-let diagramZoom=1;
 function applyZoom(){
   const svgEl=document.querySelector('#diagram-area svg'); if(!svgEl)return;
   const size=getDiagramSize(svgEl);
@@ -1171,7 +1201,7 @@ function setZoom(mode){
   if(mode==='fit'){svgEl.style.width='100%';svgEl.style.maxWidth='100%';return;}
   diagramZoom=1; applyZoom();
 }
-function zoomStep(d){const svgEl=document.querySelector('#diagram-area svg'); if(!svgEl)return alert('先に関連図を描画してください。'); if(svgEl.style.width==='100%'||!svgEl.style.width){diagramZoom=1;} diagramZoom=Math.min(4,Math.max(0.5,diagramZoom+d)); applyZoom();}
+function zoomStep(d){const svgEl=document.querySelector('#diagram-area svg'); if(!svgEl)return alert('先に関連図を描画してください。'); if(svgEl.style.width==='100%'||!svgEl.style.width){const sz=getDiagramSize(svgEl); const cw=Math.max(280,document.getElementById('diagram-area').clientWidth-24); diagramZoom=Math.min(1,cw/sz.w);} diagramZoom=Math.min(4,Math.max(0.2,diagramZoom+d)); applyZoom();}
 async function showSaveableImage(){
   try{
     const blob=await getPNGBlob();
@@ -1255,29 +1285,60 @@ function computeDepths(g){
   return depth;
 }
 function computeAreaPositions(g){
+  // 列数の組み合わせを試し、図全体がA4横（比率約1.41:1）に最も近づく配置を選ぶ
+  let best=null,bestScore=Infinity;
+  for(let pc=4;pc<=9;pc++)for(let pr=3;pr<=6;pr++)for(let sc=1;sc<=2;sc++)for(let yc=1;yc<=2;yc++){
+    const pos=computeAreaPositionsCols(g,pc,pr,sc,yc);
+    const pts=Object.values(pos); if(!pts.length)continue;
+    const w=Math.max(...pts.map(q=>q.x))-Math.min(...pts.map(q=>q.x))+190;
+    const h=Math.max(...pts.map(q=>q.y))-Math.min(...pts.map(q=>q.y))+120;
+    const score=Math.abs(Math.log((w/h)/(297/210)));
+    if(score<bestScore){bestScore=score;best=pos;}
+  }
+  return best||computeAreaPositionsCols(g,6,4,2,2);
+}
+function computeAreaPositionsCols(g,pathoCols,probCols,socCols,psyCols){
   const depth=computeDepths(g);
   const byZone={SOCIAL:[],PSYCHO:[],PATHO:[],PROBLEMS:[]};
   let patient=null;
   for(const n of g.nodes){ const z=ZONE_OF[n.cls]||'PATHO'; if(n.cls==='patient'){patient=n; continue;} byZone[z].push(n); }
-  const NW=190, NH=100;
+  const NW=175, NH=108;
   const pos={};
-  function placeZone(list, x0, y0, sortByNum){
-    if(sortByNum){ list.sort((a,b)=>{const na=(a.label.match(/#(\d+)/)||[0,99])[1]; const nb=(b.label.match(/#(\d+)/)||[0,99])[1]; return (+na)-(+nb);}); list.forEach((n,i)=>{pos[n.id]={x:x0+i*NW, y:y0};}); return {w:list.length*NW, h:NH}; }
+  function placeZone(list, x0, y0, sortByNum, maxCols){
+    if(!list.length) return {w:0,h:0};
+    maxCols=maxCols||4;
+    if(sortByNum){
+      list.sort((a,b)=>{const na=(a.label.match(/#(\d+)/)||[0,99])[1]; const nb=(b.label.match(/#(\d+)/)||[0,99])[1]; return (+na)-(+nb);});
+      list.forEach((n,i)=>{pos[n.id]={x:x0+(i%maxCols)*NW, y:y0+Math.floor(i/maxCols)*NH};});
+      return {w:Math.min(list.length,maxCols)*NW, h:Math.ceil(list.length/maxCols)*NH};
+    }
     const minD=Math.min(...list.map(n=>depth[n.id]||0));
-    const rows={}; let maxCol=0, maxRow=0;
     const sorted=[...list].sort((a,b)=>(depth[a.id]-depth[b.id]));
-    for(const n of sorted){ const col=(depth[n.id]||0)-minD; const row=rows[col]||0; rows[col]=row+1; maxCol=Math.max(maxCol,col); maxRow=Math.max(maxRow,row); pos[n.id]={x:x0+col*NW, y:y0+row*NH}; }
-    return {w:(maxCol+1)*NW, h:(maxRow+1)*NH};
+    // 列数が上限を超えたら次の段へ折り返し、横に広がりすぎないようにする
+    const rows={}; const bandRows={}; const assign=[];
+    for(const n of sorted){
+      const colRaw=(depth[n.id]||0)-minD;
+      const band=Math.floor(colRaw/maxCols), col=colRaw%maxCols;
+      const key=band+'_'+col; const row=rows[key]||0; rows[key]=row+1;
+      bandRows[band]=Math.max(bandRows[band]||0,row+1);
+      assign.push({n,band,col,row});
+    }
+    const bandY={}; let acc=0;
+    Object.keys(bandRows).map(Number).sort((a,b)=>a-b).forEach(b=>{bandY[b]=acc; acc+=bandRows[b]*NH+36;});
+    let maxCol=0;
+    for(const a of assign){ maxCol=Math.max(maxCol,a.col); pos[a.n.id]={x:x0+a.col*NW, y:y0+bandY[a.band]+a.row*NH}; }
+    return {w:(maxCol+1)*NW, h:acc-36};
   }
-  const soc=placeZone(byZone.SOCIAL, 90, 70, false);
-  const topH=Math.max(soc.h, 200);
+  const soc=placeZone(byZone.SOCIAL, 90, 70, false, socCols||2);
+  let topH=Math.max(soc.h, 200);
   const ptX=soc.w+190;
   if(patient) pos[patient.id]={x:ptX, y:70+topH/2};
-  const psy=placeZone(byZone.PSYCHO, ptX+220, 70, false);
+  const psy=placeZone(byZone.PSYCHO, ptX+220, 70, false, psyCols||2);
+  topH=Math.max(topH,psy.h);
   const pathoY=70+topH+110;
-  const pat=placeZone(byZone.PATHO, 90, pathoY, false);
+  const pat=placeZone(byZone.PATHO, 90, pathoY, false, pathoCols);
   const probY=pathoY+pat.h+90;
-  placeZone(byZone.PROBLEMS, 90, probY, true);
+  placeZone(byZone.PROBLEMS, 90, probY, true, probCols);
   return pos;
 }
 function renderCenterView(forceFresh){
@@ -1298,7 +1359,7 @@ function renderCenterView(forceFresh){
     container:document.getElementById('cy'),
     elements,
     style:[
-      {selector:'node',style:{'label':'data(label)','text-wrap':'wrap','text-max-width':'130px','font-size':'11px','text-valign':'center','text-halign':'center','width':'label','height':'label','padding':'10px','border-width':2,'color':'#000'}},
+      {selector:'node',style:{'label':'data(label)','text-wrap':'wrap','text-max-width':'140px','font-size':'12.5px','text-valign':'center','text-halign':'center','width':'label','height':'label','padding':'10px','border-width':2,'color':'#000'}},
       ...Object.entries(CLASS_STYLE).map(([cls,st])=>({selector:'node[cls="'+cls+'"]',style:{'background-color':st.bg,'border-color':st.border,'border-width':st.bw,'shape':st.shape}})),
       {selector:'node[cls="risk"]',style:{'border-style':'dashed'}},
       {selector:'node[cls="treat"]',style:{'border-style':'dashed'}},
@@ -1312,7 +1373,7 @@ function renderCenterView(forceFresh){
     ],
     layout: mode==='area'
       ? {name:'preset',positions:function(node){return areaPos[node.id()];},padding:30}
-      : {name:'concentric',concentric:function(node){return node.data('level');},levelWidth:function(){return 18;},minNodeSpacing:28,padding:30,startAngle: -Math.PI/2}
+      : {name:'concentric',concentric:function(node){return node.data('level');},levelWidth:function(){return 18;},minNodeSpacing:36,padding:30,startAngle: -Math.PI/2}
   });
   undoStack=[]; connectMode=false; connectSource=null; updateConnectBtn();
   cy.on('tap','node[cls]',function(evt){ if(connectMode) handleConnectTap(evt.target); });
