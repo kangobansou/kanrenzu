@@ -897,7 +897,7 @@ function hasFreeEdit(){return !!freeEditDirty||!!savedFreeEditState();}
 function confirmDiscardFreeEdit(){if(!hasFreeEdit())return true;return confirm('手直しした図は消えます。よろしいですか?');}
 function discardFreeEdit(){freeEditDirty=false;try{localStorage.removeItem('kanrenzu_freeedit');}catch(e){}}
 async function renderDemo(){if(!confirmDiscardFreeEdit())return;setBusyButtons(true);try{const ok=await renderMermaid(DEMO_CODE);if(ok){discardFreeEdit();document.getElementById('status').textContent='✅ デモ描画が完了しました（APIキー不要）。見本事例の全体関連図です。';}}finally{setBusyButtons(false);}}
-async function renderFromCode(){const code=document.getElementById('mermaidCode').value.trim();if(!code)return alert('コードが空です。');if(!confirmDiscardFreeEdit())return;const saved=savedFreeEditState();const keepFreeEdit=!!(saved&&typeof saved.sourceCode==='string'&&saved.sourceCode.trim()===code);setBusyButtons(true);try{const ok=await renderMermaid(code);if(ok){if(!keepFreeEdit)discardFreeEdit();document.getElementById('status').textContent='✅ 再描画しました。';}}finally{setBusyButtons(false);}}
+async function renderFromCode(){const code=document.getElementById('mermaidCode').value.trim();if(!code)return alert('コードが空です。');const saved=savedFreeEditState();const keepFreeEdit=!!(saved&&typeof saved.sourceCode==='string'&&saved.sourceCode.trim()===code);if(!keepFreeEdit && !confirmDiscardFreeEdit())return;setBusyButtons(true);try{const ok=await renderMermaid(code);if(ok){if(!keepFreeEdit)discardFreeEdit();document.getElementById('status').textContent='✅ 再描画しました。';}}finally{setBusyButtons(false);}}
 function skeletonNodeIds(code){
 const ids=new Set();
 String(code).split('\n').forEach(function(ln){
