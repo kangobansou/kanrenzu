@@ -200,8 +200,8 @@ select{border-radius:999px!important;padding:9px 14px!important}
 </div>
 <div class="toolbar">
 <button class="btn-outline" onclick="loadSample()">📝 見本事例を読み込む（細菌性肺炎）</button>
-<button class="btn-outline" onclick="saveDraft()">💾 下書き保存</button>
-<button class="btn-outline" onclick="loadDraft()">📂 下書き復元</button>
+<button class="btn-outline" onclick="saveDraft()">💾 文章の下書き保存</button>
+<button class="btn-outline" onclick="loadDraft()">📂 文章の下書き復元</button>
 </div>
 <details class="step" open id="templateBox">
 <summary>🧩 病態テンプレート（疾患の骨格から始める）</summary>
@@ -333,7 +333,7 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <option value="area" selected>見本風エリア配置</option>
 <option value="radial">放射状</option>
 </select>
-<button class="btn-import" onclick="renderCenterView()">🎯 配置ビューで表示</button>
+<button class="btn-import" onclick="renderCenterView()">🎯 配置ビューで編集する</button>
 <button class="btn-secondary" onclick="downloadCenterPNG()">⬇️ 配置ビュー高画質PNG</button>
 </span>
 </div>
@@ -448,7 +448,7 @@ select{border-radius:999px!important;padding:9px 14px!important}
 <li>図が出ない：通信環境を確認して再読み込み。入力内容は消えていません。</li>
 <li>描画が崩れた：「Mermaidコードを直接編集する」で直して再描画、または配置ビューで自由編集。</li>
 <li>保存したい：iPadは「iPad保存用画像を表示」→画像を長押し。PCはPNG／SVG／印刷。</li>
-<li>下書きは「下書き保存／復元」、自由編集は自動保存されます。</li>
+<li>文章の下書きは「文章の下書き保存／文章の下書き復元」、自由編集は自動保存されます。</li>
 </ul>
 <button type="button" class="help-close-btn" id="helpCloseBtn" onclick="closeHelp()">閉じる</button>
 </div>
@@ -733,8 +733,8 @@ function saveKey(){
   catch(e){alert('APIキーの保存に失敗しました: '+(e&&e.message?e.message:e));}
 }
 function loadSample(){document.getElementById('patientInfo').value=SAMPLE;document.getElementById('status').textContent='✅ 見本事例（細菌性肺炎）を読み込みました。そのままデモ描画できます。';}
-function saveDraft(){try{localStorage.setItem('kanrenzu_draft',document.getElementById('patientInfo').value);alert('下書きをこのブラウザに保存しました。');}catch(e){alert('下書きの保存に失敗しました: '+(e&&e.message?e.message:e));}}
-function loadDraft(){const d=localStorage.getItem('kanrenzu_draft');if(d){document.getElementById('patientInfo').value=d;}else alert('保存された下書きがありません。');}
+function saveDraft(){try{localStorage.setItem('kanrenzu_draft',document.getElementById('patientInfo').value);alert('文章の下書きをこのブラウザに保存しました。');}catch(e){alert('文章の下書きの保存に失敗しました: '+(e&&e.message?e.message:e));}}
+function loadDraft(){const d=localStorage.getItem('kanrenzu_draft');if(!d)return alert('保存された文章の下書きがありません。');const ta=document.getElementById('patientInfo');if(ta.value.trim()&&!confirm('入力欄の今の文章は消えます。保存した文章の下書きで置き換えますか？'))return;ta.value=d;}
 function getSharedMeta(){
   try{
     const raw=localStorage.getItem('shared_nursing_assessment_json');
@@ -776,7 +776,7 @@ function importFromNurseTecho(){
   ta.value = ta.value.trim() ? ta.value.trim()+'\n\n'+header+'\n'+payload.text : header+'\n'+payload.text;
   document.getElementById('status').textContent='✅ ナース手帖の記録を追加しました（'+(payload.caseLabel||'')+'）。S（患者の言葉）とO（バイタル等）が関連図の材料になります。';
 }
-async function pasteFromClipboard(){try{const t=await navigator.clipboard.readText();document.getElementById('patientInfo').value=t;document.getElementById('status').textContent='📋 クリップボードから貼り付けました。';}catch(e){alert('ブラウザの権限により自動貼り付けできませんでした。入力欄をタップして手動でペーストしてください。');}}
+async function pasteFromClipboard(){try{const t=await navigator.clipboard.readText();const ta=document.getElementById('patientInfo');if(ta.value.trim()&&!confirm('入力欄の今の文章は消えます。貼り付けた文章で置き換えますか？'))return;ta.value=t;document.getElementById('status').textContent='📋 クリップボードから貼り付けました。';}catch(e){alert('ブラウザの権限により自動貼り付けできませんでした。入力欄をタップして手動でペーストしてください。');}}
 function clearText(){
   if(!confirm('入力内容・関連図・自動保存・下書きをすべて削除しますか？\nAPIキーは削除されません。'))return;
   document.getElementById('patientInfo').value='';
@@ -892,8 +892,12 @@ async function renderMermaid(code){
     return false;
   }
 }
-async function renderDemo(){setBusyButtons(true);try{const ok=await renderMermaid(DEMO_CODE);if(ok)document.getElementById('status').textContent='✅ デモ描画が完了しました（APIキー不要）。見本事例の全体関連図です。';}finally{setBusyButtons(false);}}
-async function renderFromCode(){const code=document.getElementById('mermaidCode').value.trim();if(!code)return alert('コードが空です。');setBusyButtons(true);try{const ok=await renderMermaid(code);if(ok)document.getElementById('status').textContent='✅ 再描画しました。';}finally{setBusyButtons(false);}}
+function savedFreeEditState(){try{const raw=localStorage.getItem('kanrenzu_freeedit');if(!raw)return null;try{return JSON.parse(raw)||{};}catch(e){return {};}}catch(e){return null;}}
+function hasFreeEdit(){return !!freeEditDirty||!!savedFreeEditState();}
+function confirmDiscardFreeEdit(){if(!hasFreeEdit())return true;return confirm('手直しした図は消えます。よろしいですか?');}
+function discardFreeEdit(){freeEditDirty=false;try{localStorage.removeItem('kanrenzu_freeedit');}catch(e){}}
+async function renderDemo(){if(!confirmDiscardFreeEdit())return;setBusyButtons(true);try{const ok=await renderMermaid(DEMO_CODE);if(ok){discardFreeEdit();document.getElementById('status').textContent='✅ デモ描画が完了しました（APIキー不要）。見本事例の全体関連図です。';}}finally{setBusyButtons(false);}}
+async function renderFromCode(){const code=document.getElementById('mermaidCode').value.trim();if(!code)return alert('コードが空です。');if(!confirmDiscardFreeEdit())return;const saved=savedFreeEditState();const keepFreeEdit=!!(saved&&typeof saved.sourceCode==='string'&&saved.sourceCode.trim()===code);setBusyButtons(true);try{const ok=await renderMermaid(code);if(ok){if(!keepFreeEdit)discardFreeEdit();document.getElementById('status').textContent='✅ 再描画しました。';}}finally{setBusyButtons(false);}}
 function skeletonNodeIds(code){
 const ids=new Set();
 String(code).split('\n').forEach(function(ln){
@@ -929,6 +933,7 @@ if(!skeleton)return alert('先にテンプレートを図に入れてくださ�
 const infoBody=info.replace(/【[^】]*テンプレート 患者側メモ】/g,'').replace(/(患者本人|社会面|心理面|実際に観察した症状と検査値|使っている薬と、その作用・副作用の観察|生活への影響)[^：\n]*：/g,'').trim();
 if(infoBody.length<20)return alert('患者情報欄に、患者さんの情報を入力してください（メモ枠の見出しだけでは重ねられません）。14項目ツールやナース手帖から引用もできます。');
 if(!MERMAID_OK){showCdnWarning();statusEl.textContent='⚠️ '+cdnWarningText()+' AI生成は開始していません（APIは呼び出していません）。';return;}
+if(!confirmDiscardFreeEdit())return;
 setBusyButtons(true);statusEl.textContent='AIが患者情報を仕分けて骨格に重ねています...（骨格は残します）';
 const prompt=`あなたは看護教育の専門家です。病態関連図テンプレートの骨格（Mermaidコード）と、学生が集めた患者情報を渡します。骨格を残したまま患者情報を統合した全体関連図を作ってください。
 
@@ -996,6 +1001,7 @@ const leftoverMatch=raw.match(/【図に入れられなかった情報】([\s\S]
 const leftover=leftoverMatch?leftoverMatch[1].trim():'';
 const ok=await renderMermaid(code);
 if(ok){
+  discardFreeEdit();
   statusEl.textContent='✅ 患者情報を骨格に重ねました。空欄マスの内容が自分の観察と合っているか確かめ、合わない原因・症状・治療のマスは消してください。看護問題は候補です。優先順位を付け直してください。'
     +((leftover&&leftover!=='なし')?'\n⚠️ 図に入れられなかった情報があります。手でマスを足すか、記録に残してください：\n'+leftover:'\n図に入れられなかった情報はありませんでした。');
   statusEl.style.whiteSpace='pre-line';
@@ -1017,6 +1023,7 @@ const statusEl=document.getElementById('status');const btn=document.getElementBy
 if(!apiKey)return alert('右上にGemini APIキーを入力してください。APIがない場合は「デモ描画」をお試しください。');
 if(!info)return alert('患者情報または14項目のアセスメントを入力してください。');
 if(!MERMAID_OK){showCdnWarning();statusEl.textContent='⚠️ '+cdnWarningText()+' AI生成は開始していません（APIは呼び出していません）。';return;}
+if(!confirmDiscardFreeEdit())return;
 setBusyButtons(true);statusEl.textContent='AIが関連図を構築中...（STEP2の配置・STEP3の骨組み・凡例ルールを適用しています）';
 const prompt=`あなたは看護教育の専門家です。以下の患者情報（ヘンダーソン14項目のアセスメント含む）をもとに、看護学生が全体像を理解できる「全体関連図」をMermaid記法（flowchart TD）のコードのみで出力してください。参考記事（看護roo! 関連図の書き方）のルールに厳密に従うこと。
 
@@ -1086,6 +1093,7 @@ const code=(fence?fence[1]:raw).trim();
 if(!/^(flowchart|graph)\b/.test(code))throw new Error('AIの出力が関連図コードの形式になっていませんでした。再試行してください。既存の図・コードは上書きしていません。');
 const ok=await renderMermaid(code);
 if(ok){
+  discardFreeEdit();
   document.getElementById('image-preview-box').style.display='none';
   const warnings=validateDiagramRules(code);
   statusEl.textContent='✅ 関連図の描画が完了しました！右下のセルフチェックリストで提出前確認をしてください。'
@@ -1495,7 +1503,7 @@ function saveFreeEditState(){
   }
 }
 window.addEventListener('pagehide',function(){saveFreeEditState();});
-function requireCy(){ if(!cy){alert('先に「配置ビューで表示」を押してください。'); return false;} return true; }
+function requireCy(){ if(!cy){alert('先に「配置ビューで編集する」を押してください。'); return false;} return true; }
 function pushUndo(){ if(!cy) return; undoStack.push(JSON.stringify(cy.json())); if(undoStack.length>30) undoStack.shift(); }
 function undoFreeEdit(){ if(!requireCy()) return; const s=undoStack.pop(); if(!s) return freeStatus('戻せる編集がありません。'); cy.json(JSON.parse(s)); freeEditDirty=true; saveFreeEditState(); freeStatus('1つ前の状態に戻しました（自動保存済み）。'); }
 function addFreeNode(){
