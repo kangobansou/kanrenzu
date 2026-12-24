@@ -1588,7 +1588,7 @@ function syncFreeEditToCode(){
   document.getElementById('mermaidCode').value=newCode;
   centerSourceCode=newCode;
   if(freeEditDirty)saveFreeEditState();
-  freeStatus('編集内容をMermaidコードへ反映しました。「編集したコードで再描画」で通常ビューにも出せます。');
+  freeStatus('編集内容をMermaidコードへ反映しました。「Mermaidコードを直接編集する」を開いた中の「編集したコードで再描画」で、通常ビューにも出せます。');
 }
 async function downloadCenterPNG(){
   if(!cy) return alert('先に配置ビューを表示してください。');
